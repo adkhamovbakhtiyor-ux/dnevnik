@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1f3a5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Дневник">
+<title>Дневник</title>
+<style>
+:root{--bg:#f6f3ee;--card:#fff;--text:#1d232b;--muted:#6b7280;--line:#e5e0d8;--acc:#1f3a5f;--acc2:#2f7d5b;--bad:#b4442f;--chip:#efe9df}
+@media (prefers-color-scheme:dark){:root{--bg:#14181e;--card:#1d232b;--text:#e8e6e1;--muted:#9aa3ae;--line:#2c343e;--acc:#8fb4e3;--acc2:#6cc39a;--bad:#e5826d;--chip:#262e38}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px 14px calc(90px + env(safe-area-inset-bottom))}
+h1{font-size:22px;margin:4px 0 12px}
+h2{font-size:17px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+.muted{color:var(--muted);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label{display:block;font-size:13px;color:var(--muted);margin:0 0 3px}
+input,select,textarea{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--acc);color:var(--card);cursor:pointer}
+button.ghost{background:var(--chip);color:var(--text)}
+button:disabled{opacity:.5}
+.seg{display:flex;background:var(--chip);border-radius:10px;padding:3px}
+.seg button{flex:1;background:transparent;color:var(--text);padding:8px}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px #0002}
+.habit{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--chip);color:var(--text);margin:0 0 6px;padding:12px}
+.habit.on{background:var(--acc2);color:#fff}
+.habit .box{font-size:20px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:150px;background:transparent;color:var(--muted);font-size:12px;padding:6px 2px}
+nav button b{display:block;font-size:20px}
+nav button.on{color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;white-space:nowrap}
+.inc{color:var(--acc2)}.exp{color:var(--bad)}
+.bar{height:8px;background:var(--chip);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.dot{display:inline-block;width:22px;height:22px;border-radius:6px;background:var(--chip);margin:1px}
+.dot.on{background:var(--acc2)}
+#toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;display:none;z-index:9;max-width:90%}
+#status{font-size:13px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="row" style="justify-content:space-between"><h1 id="title">Сегодня</h1><span id="status" class="muted"></span></div>
+
+  <section id="v-today">
+    <div class="card"><div class="row" style="justify-content:space-between"><h2 id="today-date"></h2><span class="muted" id="habit-count"></span></div><div id="habits"></div></div>
+    <div class="card"><h2>💰 Быстрый расход</h2><div id="quick-money"></div></div>
+  </section>
+
+  <section id="v-money" class="hidden">
+    <div class="card"><h2>Новая операция</h2><div id="money-form"></div></div>
+    <div class="card"><h2>Счета</h2><div id="balances" class="muted">Загрузка…</div></div>
+    <div class="card"><h2 id="month-title">Этот месяц</h2><div id="month"></div></div>
+    <div class="card"><h2>Последние операции</h2><div id="recent"></div></div>
+  </section>
+
+  <section id="v-habits" class="hidden">
+    <div class="card"><h2>Привычки за 14 дней</h2><div id="habit-grid" class="muted">Загрузка…</div></div>
+  </section>
+
+  <section id="v-more" class="hidden">
+    <div class="card">
+      <h2>Obsidian (через Dropbox)</h2>
+      <p class="muted">Сайт пишет прямо в файлы хранилища в Dropbox. Remotely Save забирает их в Obsidian при следующей синхронизации (у вас каждую минуту).</p>
+      <div id="dbx-state" class="muted"></div>
+      <label for="app-key">Dropbox App key</label><input id="app-key" autocomplete="off">
+      <label for="vault-path" style="margin-top:8px">Папка хранилища в Dropbox</label><input id="vault-path">
+      <div class="row" style="margin-top:10px"><button id="connect">Подключить Dropbox</button><button class="ghost" id="test">Проверить</button><button class="ghost" id="logout">Отключить</button></div>
+    </div>
+    <div class="card"><h2>Navigators</h2><p class="muted">Рабочий сайт открывается отдельно. Что из Navigators подтягивать сюда (зарплату, уроки на сегодня), решим следующим шагом.</p><a href="https://navigators.adkhamovbakhtiyor.workers.dev" target="_blank" rel="noopener"><button class="ghost">Открыть Navigators</button></a></div>
+    <div class="card"><h2>Очередь</h2><p class="muted" id="queue-info"></p><button class="ghost" id="flush">Отправить сейчас</button></div>
+  </section>
+</main>
+
+<nav>
+  <button data-v="today" class="on"><b>☀️</b>Сегодня</button>
+  <button data-v="money"><b>💰</b>Деньги</button>
+  <button data-v="habits"><b>✅</b>Привычки</button>
+  <button data-v="more"><b>⚙️</b>Ещё</button>
+</nav>
+<div id="toast"></div>
+
+<script>
+'use strict';
+// ===== Настройки хранилища: совпадают с вашим Obsidian =====
+const DEFAULT_APP_KEY = '';                                  // ключ Dropbox-приложения (можно ввести в «Ещё»)
+const DEFAULT_VAULT = '/Apps/remotely-save/Bakhtiyor Adkhamov'; // где Remotely Save хранит хранилище в Dropbox
+const P = {
+  daily: '01 Ежедневные заметки',
+  dailyTpl: '90_Шаблоны/Шаблон Ежедневных заметок.md',
+  hub: '05 Дисциплина/Дисциплина.md',
+  ledger: '03 Финансы/Учёт',
+  budget: '03 Финансы/Бюджет.md',
+};
+const LEDGER_HEADER = '| Дата | Счёт | Вид | Сумма | Валюта | Категория | Комментарий |\n| :--: | ---- | ---- | ----: | :----: | --------- | ----------- |';
+
+const $ = (s) => document.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'on') for (const [ev, fn] of Object.entries(v)) e.addEventListener(ev, fn); else if (k === 'class') e.className = v; else e.setAttribute(k, v); } for (const k of kids) e.append(k); return e; };
+const LS = { get: (k, d) => { try { const v = localStorage.getItem('md_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => localStorage.setItem('md_' + k, JSON.stringify(v)) };
+function toast(t) { const x = $('#toast'); x.textContent = t; x.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => x.style.display = 'none', 2600); }
+
+// ===== Даты =====
+const pad = (n) => String(n).padStart(2, '0');
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dmy = (d) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+const parseDate = (s) => { let m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(s.trim()); if (m) return new Date(+m[3], m[2] - 1, +m[1]); m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s.trim()); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; };
+const MONTHS_NOM = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const WEEKDAYS = ['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+const isoWeek = (d) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear(); return [y, Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7)]; };
+// Небольшая замена moment().format() для шаблонов Templater
+function fmtDate(d, f) {
+  const [gy, w] = isoWeek(d);
+  return f.replace(/\[([^\]]*)\]|dddd|MMMM|YYYY|GGGG|WW|MM|DD|D|M/g, (t, lit, off, str) => {
+    if (lit !== undefined) return lit;
+    switch (t) {
+      case 'dddd': return WEEKDAYS[d.getDay()];
+      case 'MMMM': return /D/.test(str.slice(0, off)) ? MONTHS_GEN[d.getMonth()] : MONTHS_NOM[d.getMonth()];
+      case 'YYYY': return String(d.getFullYear());
+      case 'GGGG': return String(gy);
+      case 'WW': return pad(w);
+      case 'MM': return pad(d.getMonth() + 1);
+      case 'M': return String(d.getMonth() + 1);
+      case 'DD': return pad(d.getDate());
+      case 'D': return String(d.getDate());
+    }
+  });
+}
+
+// ===== Dropbox =====
+const dbx = {
+  key: () => LS.get('appKey', DEFAULT_APP_KEY),
+  root: () => LS.get('vault', DEFAULT_VAULT).replace(/\/+$/, ''),
+  path: (p) => dbx.root() + '/' + p,
+  redirect: () => location.origin + location.pathname,
+  async connect() {
+    if (!dbx.key()) { toast('Сначала впишите App key'); return; }
+    const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+    const challenge = b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
+    sessionStorage.setItem('md_pkce', verifier);
+    const q = new URLSearchParams({ client_id: dbx.key(), response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', token_access_type: 'offline', redirect_uri: dbx.redirect() });
+    location.href = 'https://www.dropbox.com/oauth2/authorize?' + q;
+  },
+  async finish(code) {
+    const r = await fetch('https://api.dropboxapi.com/oauth2/token', { method: 'POST', body: new URLSearchParams({ code, grant_type: 'authorization_code', client_id: dbx.key(), redirect_uri: dbx.redirect(), code_verifier: sessionStorage.getItem('md_pkce') || '' }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error_description || j.error || 'вход не удался');
+    LS.set('tok', { refresh: j.refresh_token, access: j.access_token, exp: Date.now() + (j.expires_in - 60) * 1000 });
+  },
+  async token() {
+    const t = LS.get('tok', null); if (!t || !t.refresh) throw new Error('Dropbox не подключён');
+    if (t.access && t.exp > Date.now()) return t.access;
+    const r = await fetch('https://api.dropboxapi.com/oauth2/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: t.refresh, client_id: dbx.key() }) });
+    const j = await r.json(); if (!r.ok) throw new Error('Dropbox: ' + (j.error_description || j.error));
+    t.access = j.access_token; t.exp = Date.now() + (j.expires_in - 60) * 1000; LS.set('tok', t); return t.access;
+  },
+  // в заголовке Dropbox-API-Arg нельзя кириллицу как есть: экранируем в \uXXXX
+  arg: (o) => JSON.stringify(o).replace(/[\u007f-\uffff]/g, (c) => '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4)),
+  async read(p) { // -> {text, rev} | null
+    const r = await fetch('https://content.dropboxapi.com/2/files/download', { method: 'POST', headers: { Authorization: 'Bearer ' + await dbx.token(), 'Dropbox-API-Arg': dbx.arg({ path: dbx.path(p) }) } });
+    if (r.status === 409) { const t = await r.text(); if (/not_found/.test(t)) return null; throw new Error('Dropbox: ' + t); }
+    if (!r.ok) throw new Error('Dropbox ' + r.status);
+    let rev = null; try { rev = JSON.parse(r.headers.get('Dropbox-API-Result') || '{}').rev || null; } catch {}
+    return { text: new TextDecoder().decode(await r.arrayBuffer()), rev };
+  },
+  async write(p, text, rev) { // rev: только если файл не менялся с момента чтения
+    const mode = rev ? { '.tag': 'update', update: rev } : { '.tag': 'add' };
+    const r = await fetch('https://content.dropboxapi.com/2/files/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + await dbx.token(), 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': dbx.arg({ path: dbx.path(p), mode, autorename: false, mute: true }) }, body: new TextEncoder().encode(text) });
+    if (r.status === 409) return false; // конфликт: файл изменился, перечитаем
+    if (!r.ok) throw new Error('Dropbox ' + r.status + ': ' + await r.text());
+    return true;
+  },
+  async list(p) {
+    const r = await fetch('https://api.dropboxapi.com/2/files/list_folder', { method: 'POST', headers: { Authorization: 'Bearer ' + await dbx.token(), 'Content-Type': 'application/json' }, body: JSON.stringify({ path: dbx.path(p) }) });
+    if (r.status === 409) return [];
+    if (!r.ok) throw new Error('Dropbox ' + r.status);
+    return (await r.json()).entries.filter((e) => e['.tag'] === 'file').map((e) => e.name);
+  },
+  // прочитать → изменить → записать; при конфликте повторить
+  async modify(p, fn, create) {
+    for (let i = 0; i < 4; i++) {
+      const f = await dbx.read(p);
+      const text = f ? f.text : await create();
+      const next = fn(text);
+      if (next === text && f) return;
+      if (await dbx.write(p, next, f && f.rev)) return;
+    }
+    throw new Error('Файл всё время меняется, попробуйте позже');
+  },
+};
+const b64url = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+// ===== Markdown / YAML (ровно столько, сколько нужно для ваших заметок) =====
+function splitFM(text) { const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text); return m ? { fm: m[1], body: text.slice(m[0].length) } : { fm: null, body: text }; }
+const unq = (s) => s.trim().replace(/^(['"])(.*)\1$/, '$2');
+function fmList(fm, key) {
+  if (!fm) return [];
+  const lines = fm.split(/\r?\n/); const i = lines.findIndex((l) => new RegExp('^' + key + '\\s*:').test(l)); if (i < 0) return [];
+  const inline = lines[i].replace(/^[^:]+:\s*/, '');
+  if (inline.startsWith('[')) return inline.replace(/^\[|\]$/g, '').split(',').map(unq).filter(Boolean);
+  if (inline.trim()) return [unq(inline)];
+  const out = []; for (let j = i + 1; j < lines.length && /^\s+-|^-\s/.test(lines[j]); j++) out.push(unq(lines[j].replace(/^\s*-\s*/, '')));
+  return out;
+}
+const fmVal = (fm, key) => { const m = fm && new RegExp('^' + key + '\\s*:\\s*(.*)$', 'm').exec(fm); return m ? unq(m[1]) : ''; };
+const yq = (s) => /^[-?:,\[\]{}#&*!|>'"%@`\s]|:\s|:$|\s#|\s$/.test(s) ? JSON.stringify(s) : s;
+function setFmList(text, key, list) {
+  const { fm, body } = splitFM(text);
+  const block = list.length ? key + ':\n' + list.map((x) => '  - ' + yq(x)).join('\n') : key + ': []';
+  if (fm == null) return '---\n' + block + '\n---\n' + text;
+  const lines = fm.split(/\r?\n/); const i = lines.findIndex((l) => new RegExp('^' + key + '\\s*:').test(l));
+  if (i < 0) lines.push(block); else { let j = i + 1; while (j < lines.length && /^\s+-|^-\s/.test(lines[j])) j++; lines.splice(i, j - i, block); }
+  return '---\n' + lines.join('\n') + '\n---\n' + body;
+}
+const cells = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+function tables(text) {
+  const out = []; let cur = null;
+  for (const line of text.split('\n')) {
+    if (/^\s*\|/.test(line)) { const c = cells(line); if (!cur) { cur = { header: c, rows: [] }; out.push(cur); } else if (c.every((x) => /^:?-{2,}:?$/.test(x) || x === '')) continue; else if (c.some((x) => x !== '')) cur.rows.push(c); }
+    else cur = null;
+  }
+  return out;
+}
+const num = (s) => { const n = Number(String(s ?? '').replace(/[\s\u00a0]/g, '').replace(',', '.')); return isFinite(n) ? n : 0; };
+const curOf = (s) => /usd|\$|долл/i.test(String(s)) ? 'USD' : 'сум';
+const money = (n, cur) => cur === 'USD' ? '$' + (Math.round(n * 100) / 100).toLocaleString('ru-RU') : Math.round(n).toLocaleString('ru-RU') + ' сум';
+
+// ===== Шаблоны заметок =====
+async function dailyFromTemplate(d) {
+  const f = await dbx.read(P.dailyTpl);
+  let t = f ? f.text : '---\nday: <% d.format("YYYY-MM-DD") %>\ntags:\n  - дневник\n---\n# <% d.format("dddd, D MMMM YYYY") %>\n';
+  const prev = new Date(d); prev.setDate(d.getDate() - 1); const next = new Date(d); next.setDate(d.getDate() + 1);
+  const vars = { prev: dmy(prev), next: dmy(next), week: fmtDate(d, 'GGGG-[W]WW') };
+  t = t.replace(/^<%\*[\s\S]*?-?%>\r?\n?/, '');
+  t = t.replace(/<%[-_]?\s*d\.format\((['"])(.*?)\1\)\s*[-_]?%>/g, (_, q, f2) => fmtDate(d, f2));
+  t = t.replace(/<%[-_]?\s*(\w+)\s*[-_]?%>/g, (m, v) => v in vars ? vars[v] : '');
+  t = t.replace(/<%[\s\S]*?%>/g, '');
+  return t;
+}
+const ledgerTemplate = (d) => `---\nmonth: ${fmtDate(d, 'YYYY-MM')}\ntags:\n  - учёт\n---\n# 💰 Учёт: ${fmtDate(d, 'MMMM YYYY')}\nКаждая строка: одна операция. На ноутбуке пишите прямо в таблицу, на телефоне удобнее кнопкой «💰 Расход / доход».\n\n${LEDGER_HEADER}\n\n## Итоги месяца\n\`\`\`dataviewjs\nawait dv.view("90_Шаблоны/Скрипты/finance", {period: "month", start: dv.current().file.name + "-01"})\n\`\`\`\n`;
+function addLedgerRow(text, line) { // как money.js: строка в конец таблицы «Дата | …»
+  const lines = text.split('\n'); const h = lines.findIndex((l) => /^\|\s*Дата\s*\|/.test(l));
+  if (h === -1) return text.replace(/\s*$/, '') + '\n\n' + LEDGER_HEADER + '\n' + line + '\n';
+  let j = h + 1; while (j < lines.length && /^\s*\|/.test(lines[j])) j++;
+  if (/^\|(\s*\|)+\s*$/.test(lines[j - 1])) { lines.splice(j - 1, 1); j--; }
+  lines.splice(j, 0, line); return lines.join('\n');
+}
+
+// ===== Очередь: всё, что ещё не дошло до Dropbox =====
+const queue = { all: () => LS.get('queue', []), save: (q) => { LS.set('queue', q); showQueue(); } };
+async function apply(op) {
+  if (op.type === 'money') {
+    const d = parseDate(op.date); const clean = (s) => String(s ?? '').replace(/\|/g, '/').trim();
+    const line = `| ${dmy(d)} | ${clean(op.account)} | ${op.income ? 'Доход' : 'Расход'} | ${op.amount} | ${op.cur} | ${clean(op.cat)} | ${clean(op.note)} |`;
+    await dbx.modify(`${P.ledger}/${fmtDate(d, 'YYYY-MM')}.md`, (t) => addLedgerRow(t, line), async () => ledgerTemplate(d));
+  } else if (op.type === 'habits') {
+    const d = parseDate(op.date);
+    await dbx.modify(`${P.daily}/${dmy(d)}.md`, (t) => setFmList(t, 'habits_done', op.list), () => dailyFromTemplate(d));
+  }
+}
+let flushing = false;
+async function flush() {
+  if (flushing || !LS.get('tok', null)) return; flushing = true;
+  try {
+    let q = queue.all();
+    while (q.length) {
+      // подряд идущие отметки привычек за один день сводим к последней
+      const op = q[0];
+      if (op.type === 'habits' && q.some((x, i) => i > 0 && x.type === 'habits' && x.date === op.date)) { q.shift(); queue.save(q); continue; }
+      await apply(op); q = queue.all(); q.shift(); queue.save(q);
+    }
+    setStatus('✓ синхронизировано');
+  } catch (e) { setStatus('⏳ не отправлено: ' + (navigator.onLine ? e.message : 'нет интернета')); }
+  finally { flushing = false; }
+}
+function push(op) { const q = queue.all(); q.push(op); queue.save(q); flush(); }
+function setStatus(t) { $('#status').textContent = t; }
+function showQueue() { const n = queue.all().length; $('#queue-info').textContent = n ? `Ждут отправки: ${n}` : 'Всё отправлено в Obsidian.'; if (n) setStatus(`⏳ в очереди: ${n}`); }
+
+// ===== Данные из хранилища (с кэшем, чтобы работало и без интернета) =====
+const state = { habits: LS.get('c_habits', []), done: LS.get('c_done', {}), fin: LS.get('c_fin', null) };
+async function loadHabits() {
+  const hub = await dbx.read(P.hub); if (hub) { state.habits = fmList(splitFM(hub.text).fm, 'habits'); LS.set('c_habits', state.habits); }
+  const days = last(14);
+  await Promise.all(days.map(async (d) => { const f = await dbx.read(`${P.daily}/${dmy(d)}.md`); state.done[iso(d)] = f ? fmList(splitFM(f.text).fm, 'habits_done') : (state.done[iso(d)] || []); }));
+  // то, что ещё в очереди, важнее прочитанного
+  for (const op of queue.all()) if (op.type === 'habits') state.done[op.date] = op.list;
+  LS.set('c_done', state.done);
+}
+async function loadFinance() {
+  const b = await dbx.read(P.budget); const fm = b ? splitFM(b.text).fm : null; const ts = b ? tables(b.text) : [];
+  const acc = (ts.find((t) => /^сч[её]т/i.test(t.header[0])) || { rows: [] }).rows.map((r) => ({ name: r[0], cur: curOf(r[1]), start: num(r[2]) }));
+  const budgets = (ts.find((t) => /^бюджет/i.test(t.header[0])) || { rows: [] }).rows.map((r) => ({ name: r[0], cats: (r[1] || '').split(',').map((x) => x.trim()).filter(Boolean), limit: num(r[2]), cur: curOf(r[3]) }));
+  const files = (await dbx.list(P.ledger)).filter((n) => /\.md$/.test(n));
+  const rows = [];
+  for (const n of files) { const f = await dbx.read(`${P.ledger}/${n}`); if (!f) continue;
+    for (const t of tables(f.text)) { if (!/^дата/i.test(t.header[0])) continue;
+      for (const r of t.rows) { const d = parseDate(r[0] || ''); if (!d || !num(r[3])) continue; rows.push({ date: iso(d), account: r[1], income: /доход/i.test(r[2]), amount: num(r[3]), cur: curOf(r[4]), cat: r[5] || 'Другое', note: r[6] || '' }); } } }
+  state.fin = { rate: num(fmVal(fm, 'usd_rate')) || 12000, accounts: acc.length ? acc : [{ name: 'Наличные', cur: 'сум', start: 0 }], budgets,
+    cats: fmList(fm, 'categories').length ? fmList(fm, 'categories') : ['Еда', 'Транспорт', 'Дом', 'Другое'],
+    incomeCats: fmList(fm, 'income_categories').length ? fmList(fm, 'income_categories') : ['Зарплата', 'Бизнес', 'Другое'], rows };
+  LS.set('c_fin', state.fin);
+}
+const last = (n) => { const a = []; const t = new Date(); t.setHours(12, 0, 0, 0); for (let i = n - 1; i >= 0; i--) { const d = new Date(t); d.setDate(t.getDate() - i); a.push(d); } return a; };
+
+// ===== Экраны =====
+function renderToday() {
+  const d = new Date(); $('#today-date').textContent = fmtDate(d, 'dddd, D MMMM');
+  const key = iso(d); const done = new Set(state.done[key] || []); const box = $('#habits'); box.replaceChildren();
+  if (!state.habits.length) box.append(el('p', { class: 'muted' }, LS.get('tok', null) ? 'Список привычек задаётся в Obsidian: «Дисциплина», свойство habits.' : 'Подключите Dropbox во вкладке «Ещё».'));
+  for (const h of state.habits) {
+    const on = done.has(h);
+    box.append(el('button', { class: 'habit' + (on ? ' on' : ''), on: { click: () => { on ? done.delete(h) : done.add(h); const list = state.habits.filter((x) => done.has(x)); state.done[key] = list; LS.set('c_done', state.done); push({ type: 'habits', date: key, list }); renderToday(); renderHabitGrid(); } } }, el('span', { class: 'box' }, on ? '✅' : '⬜'), h));
+  }
+  $('#habit-count').textContent = state.habits.length ? `${state.habits.filter((x) => done.has(x)).length}/${state.habits.length}` : '';
+  renderMoneyForm($('#quick-money'), true);
+}
+function renderMoneyForm(box, quick) {
+  const f = state.fin || { accounts: [{ name: 'Наличные', cur: 'сум' }], cats: ['Еда', 'Транспорт', 'Другое'], incomeCats: ['Зарплата', 'Другое'] };
+  let income = false;
+  const amount = el('input', { type: 'number', inputmode: 'decimal', placeholder: 'Сумма', min: '0', step: 'any' });
+  const account = el('select'); f.accounts.forEach((a) => account.append(el('option', { value: a.name }, a.name)));
+  const cur = el('select'); ['сум', 'USD'].forEach((c) => cur.append(el('option', { value: c }, c)));
+  const syncCur = () => { const a = f.accounts.find((x) => x.name === account.value); if (a) cur.value = a.cur; }; account.addEventListener('change', syncCur); syncCur();
+  const cat = el('select'); const fillCats = () => { cat.replaceChildren(); (income ? f.incomeCats : f.cats).forEach((c) => cat.append(el('option', { value: c }, c))); }; fillCats();
+  const note = el('input', { placeholder: 'Комментарий' });
+  const date = el('input', { type: 'date', value: iso(new Date()) });
+  const bE = el('button', { class: 'on', type: 'button' }, 'Расход'), bI = el('button', { type: 'button' }, 'Доход');
+  const setKind = (v) => { income = v; bE.classList.toggle('on', !v); bI.classList.toggle('on', v); fillCats(); };
+  bE.addEventListener('click', () => setKind(false)); bI.addEventListener('click', () => setKind(true));
+  const save = el('button', { type: 'button', on: { click: () => {
+    const a = num(amount.value); if (!(a > 0)) { toast('Впишите сумму'); amount.focus(); return; }
+    const op = { type: 'money', date: date.value || iso(new Date()), account: account.value, income, amount: a, cur: cur.value, cat: cat.value, note: note.value };
+    push(op); if (state.fin) { state.fin.rows.unshift({ ...op }); LS.set('c_fin', state.fin); renderFinance(); }
+    amount.value = ''; note.value = ''; toast(`${income ? 'Доход' : 'Расход'} ${money(a, cur.value)} записан`);
+  } } }, 'Записать');
+  box.replaceChildren(el('div', { class: 'seg', style: 'margin-bottom:8px' }, bE, bI), el('div', { class: 'grid2' }, amount, cat), el('div', { class: 'grid2', style: 'margin-top:8px' }, account, cur));
+  if (!quick) box.append(el('div', { class: 'grid2', style: 'margin-top:8px' }, date, note)); else box.append(el('div', { style: 'margin-top:8px' }, note));
+  box.append(el('div', { style: 'margin-top:10px' }, save));
+}
+function renderFinance() {
+  renderMoneyForm($('#money-form'), false);
+  const f = state.fin; if (!f) { $('#balances').textContent = LS.get('tok', null) ? 'Загрузка…' : 'Подключите Dropbox во вкладке «Ещё».'; return; }
+  const toSum = (a, c) => c === 'USD' ? a * f.rate : a;
+  const bal = $('#balances'); bal.replaceChildren(); const t = el('table'); let total = 0;
+  for (const a of f.accounts) { const v = a.start + f.rows.filter((r) => r.account.toLowerCase() === a.name.toLowerCase()).reduce((s, r) => s + (r.income ? 1 : -1) * r.amount, 0); total += toSum(v, a.cur); t.append(el('tr', {}, el('td', {}, a.name), el('td', { class: 'n' }, money(v, a.cur)))); }
+  t.append(el('tr', {}, el('th', {}, 'Всего'), el('th', { class: 'n' }, money(total, 'сум')))); bal.append(t);
+  const now = new Date(); const ym = iso(now).slice(0, 7); $('#month-title').textContent = 'Этот месяц: ' + MONTHS_NOM[now.getMonth()];
+  const mrows = f.rows.filter((r) => r.date.startsWith(ym)); const inc = mrows.filter((r) => r.income).reduce((s, r) => s + toSum(r.amount, r.cur), 0); const exp = mrows.filter((r) => !r.income).reduce((s, r) => s + toSum(r.amount, r.cur), 0);
+  const byCat = {}; for (const r of mrows) if (!r.income) byCat[r.cat] = (byCat[r.cat] || 0) + toSum(r.amount, r.cur);
+  const m = $('#month'); m.replaceChildren(el('p', {}, el('span', { class: 'inc' }, '+' + money(inc, 'сум')), '   ', el('span', { class: 'exp' }, '−' + money(exp, 'сум'))));
+  const max = Math.max(1, ...Object.values(byCat));
+  for (const [c, v] of Object.entries(byCat).sort((a, b) => b[1] - a[1])) { const bar = el('div', { class: 'bar' }, el('i', { style: `width:${(v / max * 100).toFixed(1)}%` })); m.append(el('div', { style: 'margin:6px 0' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', {}, c), el('span', { class: 'muted' }, money(v, 'сум'))), bar)); }
+  for (const b of f.budgets.filter((b) => b.limit > 0)) { const spent = mrows.filter((r) => !r.income && b.cats.includes(r.cat)).reduce((s, r) => s + toSum(r.amount, r.cur), 0); m.append(el('p', { class: 'muted' }, `${b.name}: ${money(spent, 'сум')} из ${money(b.limit, b.cur)}`)); }
+  if (!mrows.length) m.append(el('p', { class: 'muted' }, 'В этом месяце операций пока нет.'));
+  const rec = $('#recent'); const rt = el('table');
+  for (const r of [...f.rows].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15)) rt.append(el('tr', {}, el('td', { class: 'muted' }, r.date.slice(8) + '.' + r.date.slice(5, 7)), el('td', {}, r.cat + (r.note ? ' · ' + r.note : '')), el('td', { class: 'n ' + (r.income ? 'inc' : 'exp') }, (r.income ? '+' : '−') + money(r.amount, r.cur))));
+  rec.replaceChildren(f.rows.length ? rt : el('p', { class: 'muted' }, 'Операций пока нет.'));
+}
+function renderHabitGrid() {
+  const g = $('#habit-grid'); if (!state.habits.length) { g.textContent = 'Нет привычек.'; return; }
+  const days = last(14); const t = el('table'); const hr = el('tr', {}, el('th', {}, ''));
+  days.forEach((d) => hr.append(el('th', { class: 'muted', style: 'font-size:11px;text-align:center' }, String(d.getDate())))); hr.append(el('th', { class: 'n' }, '%')); t.append(hr);
+  for (const h of state.habits) { const tr = el('tr', {}, el('td', { style: 'font-size:13px' }, h)); let n = 0;
+    for (const d of days) { const on = (state.done[iso(d)] || []).includes(h); if (on) n++; tr.append(el('td', { style: 'text-align:center;padding:2px' }, el('span', { class: 'dot' + (on ? ' on' : '') }))); }
+    tr.append(el('td', { class: 'n' }, Math.round(n / days.length * 100) + '%')); t.append(tr); }
+  g.replaceChildren(el('div', { style: 'overflow-x:auto' }, t));
+}
+function renderMore() {
+  $('#app-key').value = dbx.key(); $('#vault-path').value = dbx.root();
+  $('#dbx-state').textContent = LS.get('tok', null) ? '✓ Dropbox подключён.' : 'Dropbox не подключён.';
+  showQueue();
+}
+
+// ===== Навигация и запуск =====
+const TITLES = { today: 'Сегодня', money: 'Деньги', habits: 'Привычки', more: 'Ещё' };
+function show(v) { for (const k of Object.keys(TITLES)) $('#v-' + k).classList.toggle('hidden', k !== v); document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); $('#title').textContent = TITLES[v]; if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); }
+document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => show(b.dataset.v)));
+$('#app-key').addEventListener('change', (e) => LS.set('appKey', e.target.value.trim()));
+$('#vault-path').addEventListener('change', (e) => LS.set('vault', e.target.value.trim() || DEFAULT_VAULT));
+$('#connect').addEventListener('click', () => { LS.set('appKey', $('#app-key').value.trim()); dbx.connect(); });
+$('#logout').addEventListener('click', () => { localStorage.removeItem('md_tok'); renderMore(); toast('Dropbox отключён'); });
+$('#flush').addEventListener('click', flush);
+$('#test').addEventListener('click', async () => { try { const f = await dbx.read(P.hub); toast(f ? '✓ Хранилище найдено' : 'Не нашёл «' + P.hub + '». Проверьте папку хранилища'); } catch (e) { toast(e.message); } });
+window.addEventListener('online', flush);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { flush(); refresh(); } });
+
+async function refresh() {
+  if (!LS.get('tok', null)) return;
+  try { setStatus('↻'); await Promise.all([loadHabits(), loadFinance()]); renderToday(); renderFinance(); renderHabitGrid(); if (!queue.all().length) setStatus('✓'); }
+  catch (e) { setStatus(navigator.onLine ? '⚠ ' + e.message : 'офлайн'); }
+}
+(async function start() {
+  const q = new URLSearchParams(location.search);
+  if (q.get('code')) { try { await dbx.finish(q.get('code')); toast('Dropbox подключён'); } catch (e) { toast(e.message); } history.replaceState(null, '', location.pathname + '#today'); }
+  else if (q.get('error')) { toast('Dropbox: ' + (q.get('error_description') || q.get('error'))); history.replaceState(null, '', location.pathname + '#more'); }
+  show((location.hash.slice(1) in TITLES) ? location.hash.slice(1) : (LS.get('tok', null) ? 'today' : 'more'));
+  renderToday(); renderFinance(); renderHabitGrid(); renderMore();
+  await flush(); await refresh();
+})();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+// Cloudflare Workers: личный сайт «Дневник» — только статические файлы из папки SAIT
+{
+  "name": "dnevnik",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./SAIT" }
+}
