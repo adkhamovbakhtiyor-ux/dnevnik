@@ -24,14 +24,14 @@
 ## Шаг 2. Dropbox: разрешить сайту писать в хранилище (один раз)
 
 1. Откройте **https://www.dropbox.com/developers/apps** → **Create app**.
-2. **Scoped access** → **Full Dropbox** (нужно именно это: хранилище лежит в папке Remotely Save `Apps/remotely-save`, своя папка приложения туда не достаёт). Имя любое, например `dnevnik-bakhtiyor`.
+2. **Scoped access** → **Full Dropbox** (нужно именно это: хранилище лежит в папке Remotely Save `Приложения/remotely-save` (в английском Dropbox: `Apps/remotely-save`), своя папка приложения туда не достаёт). Имя любое, например `dnevnik-bakhtiyor`.
 3. Вкладка **Permissions**: отметьте `files.metadata.read`, `files.content.read`, `files.content.write` → **Submit**.
 4. Вкладка **Settings**:
    - **Redirect URIs**: добавьте `https://dnevnik.adkhamovbakhtiyor.workers.dev/` (со слешем в конце) → **Add**;
    - скопируйте **App key**. App secret не нужен и никуда не вписывается.
 5. Откройте сайт → **⚙️ Ещё** → вставьте App key → **Подключить Dropbox** → **Разрешить**.
 6. Нажмите **Проверить**. Должно появиться «✓ Хранилище найдено».
-   Если нет: в Dropbox посмотрите, как называется папка с хранилищем внутри `Apps/remotely-save`, и впишите путь в поле «Папка хранилища» (сейчас `/Apps/remotely-save/Bakhtiyor Adkhamov`).
+   Если нет: в Dropbox посмотрите, как называется папка с хранилищем внутри `Приложения/remotely-save` (в английском Dropbox: `Apps/remotely-save`), и впишите путь в поле «Папка хранилища» (сейчас `/Приложения/remotely-save/Bakhtiyor Adkhamov`).
 
 ## Шаг 3. Телефон
 
