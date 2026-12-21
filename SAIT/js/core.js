@@ -9,6 +9,7 @@ const P = {
   hub: '05 Дисциплина/Дисциплина.md',
   ledger: '03 Финансы/Учёт',
   budget: '03 Финансы/Бюджет.md',
+  invoices: '03 Финансы/Оплаты по счетам.md',
   schedule: '05 Дисциплина/Распорядок.md',
   sportHub: '05 Дисциплина/Спорт.md',
   trainings: '05 Дисциплина/Тренировки',
@@ -255,8 +256,25 @@ const settingsEdit = (op) => (t) => {
 };
 // Прочитать заметку настроек с учётом ещё не отправленных правок
 async function readNote(path) {
-  const f = await dbx.read(path); const ops = queue.all().filter((o) => o.type === 'set' && o.path === path);
-  if (!ops.length) return f; const text = ops.reduce((t, o) => settingsEdit(o)(t), f ? f.text : ''); return { text, rev: f && f.rev };
+  const f = await dbx.read(path); const ops = queue.all().filter((o) => (o.type === 'set' && o.path === path) || (path === P.invoices && INVOICE_OPS.includes(o.type)));
+  if (!ops.length) return f; const text = ops.reduce((t, o) => (o.type === 'set' ? settingsEdit(o) : invoiceEdit(o))(t), f ? f.text : ''); return { text, rev: f && f.rev };
+}
+
+// ===== Оплаты по счетам: кто сколько должен заплатить по счёту и сколько уже заплатил =====
+const INVOICE_OPS = ['invoice', 'invoicePay'];
+const INV_HEADER = ['Плательщик', 'За что', 'Дата', 'По счёту', 'Оплачено', 'Валюта', 'Комментарий'];
+const tableRow = (c) => '| ' + c.map((x) => String(x ?? '').replace(/\|/g, '/').trim()).join(' | ') + ' |';
+const invoiceTemplate = () => `---\ntags:\n  - учёт\n---\n# 🧾 Оплаты по счетам\nКто и сколько должен заплатить по выставленному счёту. Оплаты удобно дописывать на сайте (раздел «Финансы»): там же каждая оплата записывается доходом в «Учёт». Вручную: в столбец «Оплачено» впишите общую сумму, которую уже заплатили.\n\n## Итого\n\`\`\`dataviewjs\nconst text = await app.vault.cachedRead(app.vault.getAbstractFileByPath(dv.current().file.path));\nconst num = (s) => { let t = String(s || "").replace(/[\\\\s\\\\u00a0]/g, ""); if (/^\\\\d{1,3}([.,]\\\\d{3})+$/.test(t)) t = t.replace(/[.,]/g, ""); return Number(t.replace(",", ".")) || 0; };\nconst rows = text.split("\\n").filter((l) => /^\\|/.test(l)).map((l) => l.split("|").slice(1, -1).map((c) => c.trim())).filter((c) => c[0] && c[0] !== "Плательщик" && !/^:?-+/.test(c[0]));\nconst f = (n) => Math.round(n).toLocaleString("ru-RU");\ndv.table(["Плательщик", "За что", "По счёту", "Оплачено", "Осталось"], rows.map((c) => [c[0], c[1], f(num(c[3])), f(num(c[4])), num(c[3]) - num(c[4]) > 0 ? "**" + f(num(c[3]) - num(c[4])) + " " + (c[5] || "сум") + "**" : "✅ оплачено"]));\n\`\`\`\n\n## Счета\n${tableRow(INV_HEADER)}\n| --- | --- | :--: | ---: | ---: | :--: | --- |\n`;
+function invoiceEdit(op) {
+  return (t) => {
+    if (!t.trim()) t = invoiceTemplate();
+    const lines = t.split('\n'); let h = lines.findIndex((l) => /^\|\s*Плательщик\s*\|/.test(l));
+    if (h < 0) { lines.push('', '## Счета', tableRow(INV_HEADER), '| --- | --- | :--: | ---: | ---: | :--: | --- |'); h = lines.length - 2; }
+    let e = h + 2; while (e < lines.length && /^\s*\|/.test(lines[e])) e++;
+    if (op.type === 'invoice') lines.splice(e, 0, tableRow([op.payer, op.what, op.dateStr, op.total, op.paid || 0, op.cur, op.note || '']));
+    else for (let i = h + 2; i < e; i++) { const c = cells(lines[i]); if (c[0] === op.payer && c[1] === op.what && c[2] === op.dateStr) { c[4] = String(num(c[4]) + op.amount); while (c.length < 7) c.push(''); lines[i] = tableRow(c); break; } }
+    return lines.join('\n');
+  };
 }
 const cleanName = (s) => String(s).replace(/[\\/:*?"<>|#^\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
 const dayEdit = (op) => op.type === 'task' ? (t) => sectionAppend(t, TASKS_RE, '### 2. Задачи дня', '- [ ] ' + op.text)
@@ -307,6 +325,8 @@ async function apply(op) {
     const base = `${P.sources}/${KINDS[op.kind]}/${cleanName(op.title)}`;
     for (let i = 1; i < 20; i++) { if (await dbx.write(`${base}${i === 1 ? '' : ' ' + i}.md`, sourceNote(op))) return; }
     throw new Error('Не удалось создать заметку');
+  } else if (INVOICE_OPS.includes(op.type)) {
+    await dbx.modify(P.invoices, invoiceEdit(op), async () => invoiceTemplate());
   } else if (op.type === 'set') {
     await dbx.modify(op.path, settingsEdit(op), async () => '');
   } else if (op.type === 'sourceSet') {

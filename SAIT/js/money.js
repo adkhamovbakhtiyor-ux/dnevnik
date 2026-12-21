@@ -13,6 +13,8 @@ async function loadFinance() {
     fund: { goal: num(fmVal(fm, 'fund_goal')), now: num(fmVal(fm, 'fund_now')), cur: curOf(fmVal(fm, 'fund_currency') || 'сум'), percent: num(fmVal(fm, 'fund_percent')) }, accounts: acc.length ? acc : [{ name: 'Наличные', cur: 'сум', start: 0 }], budgets,
     cats: fmList(fm, 'categories').length ? fmList(fm, 'categories') : ['Еда', 'Транспорт', 'Дом', 'Другое'],
     incomeCats: fmList(fm, 'income_categories').length ? fmList(fm, 'income_categories') : ['Зарплата', 'Бизнес', 'Другое'], rows };
+  const iv = await readNote(P.invoices); const it = iv ? tables(iv.text).find((t) => /^плательщик/i.test(t.header[0])) : null;
+  state.fin.invoices = it ? it.rows.filter((r) => r[0]).map((r) => ({ payer: r[0], what: r[1] || '', dateStr: r[2] || '', total: num(r[3]), paid: num(r[4]), cur: curOf(r[5]), note: r[6] || '' })) : [];
   LS.set('c_fin', state.fin);
 }
 function renderMoneyForm(box, quick) {
@@ -39,7 +41,7 @@ function renderMoneyForm(box, quick) {
   box.append(el('div', { style: 'margin-top:10px' }, save));
 }
 function renderFinance() {
-  renderMoneyForm($('#money-form'), false);
+  renderMoneyForm($('#money-form'), false); renderInvoices();
   const f = state.fin; if (!f) { $('#balances').replaceChildren(noData()); return; }
   const toSum = (a, c) => c === 'USD' ? a * f.rate : a; const ms = (v) => money(roundTo(v, f), 'сум'); const mr = (v, c) => money(roundTo(v, f, c), c);
   const bal = $('#balances'); bal.replaceChildren(); const t = el('table'); let total = 0;
@@ -76,4 +78,49 @@ function renderFinance() {
   const rec = $('#recent'); const rt = el('table');
   for (const r of [...f.rows].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15)) rt.append(el('tr', {}, el('td', { class: 'muted' }, r.date.slice(8) + '.' + r.date.slice(5, 7)), el('td', {}, r.cat + (r.note ? ' · ' + r.note : '')), el('td', { class: 'n ' + (r.income ? 'inc' : 'exp') }, (r.income ? '+' : '−') + money(r.amount, r.cur))));
   rec.replaceChildren(f.rows.length ? rt : el('p', { class: 'muted' }, 'Операций пока нет.'));
+}
+
+// ===== Оплаты по счетам =====
+function renderInvoices() {
+  const box = $('#invoices'); if (!box) return; const f = state.fin; if (!f) { box.replaceChildren(noData()); return; }
+  const list = [...(f.invoices || [])].sort((a, b) => (a.total - a.paid <= 0) - (b.total - b.paid <= 0));
+  const accSelect = () => { const s = el('select'); f.accounts.forEach((a) => s.append(el('option', { value: a.name }, a.name))); return s; };
+  const payOps = (inv, amount, account) => {
+    push({ type: 'money', date: iso(new Date()), account, income: true, amount, cur: inv.cur, cat: 'Оплата по счёту', note: `${inv.payer}: ${inv.what}` });
+    f.rows.unshift({ date: iso(new Date()), account, income: true, amount, cur: inv.cur, cat: 'Оплата по счёту', note: `${inv.payer}: ${inv.what}` });
+  };
+  box.replaceChildren();
+  for (const inv of list) {
+    const left = inv.total - inv.paid; const pct = inv.total ? Math.min(100, inv.paid / inv.total * 100) : 0;
+    const payBox = el('div');
+    const item = el('div', { class: 'item' },
+      el('div', { class: 'row', style: 'justify-content:space-between' }, el('b', {}, inv.payer + (inv.what ? ' · ' + inv.what : '')), el('span', { class: 'muted' }, inv.dateStr)),
+      el('div', { class: 'muted', style: 'margin-top:4px' }, `Оплачено ${money(inv.paid, inv.cur)} из ${money(inv.total, inv.cur)} · `, left > 0 ? el('b', { class: 'exp' }, `осталось ${money(left, inv.cur)}`) : el('b', { class: 'inc' }, 'оплачен ✓')),
+      el('div', { class: 'bar' }, el('i', { style: `width:${pct.toFixed(1)}%;background:var(--acc2)` })), payBox);
+    if (left > 0) payBox.append(el('button', { class: 'ghost', type: 'button', style: 'margin-top:6px', on: { click: () => {
+      const amt = el('input', { type: 'text', inputmode: 'decimal', placeholder: 'Сумма оплаты', value: String(left) }); const acc = accSelect();
+      payBox.replaceChildren(el('div', { class: 'grid2', style: 'margin-top:6px' }, amt, acc), el('button', { type: 'button', style: 'margin-top:6px', on: { click: () => {
+        const a = num(amt.value); if (!(a > 0)) { toast('Впишите сумму'); return; }
+        push({ type: 'invoicePay', payer: inv.payer, what: inv.what, dateStr: inv.dateStr, amount: a }); inv.paid += a; payOps(inv, a, acc.value);
+        LS.set('c_fin', f); renderFinance(); toast(`Оплата ${money(a, inv.cur)} записана`);
+      } } }, 'Записать оплату'));
+    } } }, '＋ Оплата'));
+    box.append(item);
+  }
+  if (!list.length) box.append(el('p', { class: 'muted' }, 'Счетов пока нет.'));
+  // новый счёт
+  const payer = el('input', { placeholder: 'Кто платит (например, филиал)' }), what = el('input', { placeholder: 'За что' });
+  const total = el('input', { type: 'text', inputmode: 'decimal', placeholder: 'Сумма по счёту' }), paid = el('input', { type: 'text', inputmode: 'decimal', placeholder: 'Уже оплачено (аванс)' });
+  const cur = el('select'); ['сум', 'USD'].forEach((c) => cur.append(el('option', { value: c }, c))); const acc = accSelect();
+  const form = el('details', { style: 'margin-top:10px' }, el('summary', {}, '＋ Новый счёт'),
+    el('div', { class: 'grid2', style: 'margin-top:8px' }, payer, what), el('div', { class: 'grid2', style: 'margin-top:8px' }, total, paid),
+    el('div', { class: 'grid2', style: 'margin-top:8px' }, cur, acc), el('p', { class: 'muted' }, 'Аванс сразу запишется доходом на выбранный счёт.'),
+    el('button', { type: 'button', on: { click: () => {
+      const p = payer.value.trim(), t = num(total.value), a = num(paid.value);
+      if (!p) { toast('Впишите, кто платит'); payer.focus(); return; } if (!(t > 0)) { toast('Впишите сумму по счёту'); total.focus(); return; }
+      const inv = { payer: p.replace(/\|/g, '/'), what: what.value.trim().replace(/\|/g, '/'), dateStr: dmy(new Date()), total: t, paid: a > 0 ? a : 0, cur: cur.value, note: '' };
+      push({ type: 'invoice', ...inv }); (f.invoices ||= []).push(inv); if (a > 0) payOps(inv, a, acc.value);
+      LS.set('c_fin', f); renderFinance(); toast('Счёт записан' + (a > 0 ? `, оплачено ${money(a, inv.cur)}, осталось ${money(t - a, inv.cur)}` : ''));
+    } } }, 'Записать счёт'));
+  box.append(form);
 }
