@@ -48,26 +48,50 @@ td.n,th.n{text-align:right;white-space:nowrap}
 #toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;display:none;z-index:9;max-width:90%}
 #status{font-size:13px}
 .hidden{display:none}
+button.icon{padding:6px 10px;font-size:16px}
+.task{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.task.done span{text-decoration:line-through;color:var(--muted)}
+.sched{display:flex;gap:10px;padding:5px 0;font-size:14px;border-bottom:1px solid var(--line)}
+.sched.now{font-weight:700;color:var(--acc)}.sched.past{color:var(--muted)}
+.sched b{min-width:96px;font-weight:500}
+.cols{display:flex;align-items:flex-end;gap:4px;height:90px}.cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:10px;color:var(--muted)}
+.cols i{display:block;width:100%;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px}.cols i.e{background:var(--bad)}
+.item{padding:10px 0;border-bottom:1px solid var(--line)}
+.stars{color:#d79a1f}
 </style>
 </head>
 <body>
 <main>
-  <div class="row" style="justify-content:space-between"><h1 id="title">Сегодня</h1><span id="status" class="muted"></span></div>
+  <div class="row" style="justify-content:space-between"><h1 id="title">Сегодня</h1><span class="row"><span id="status" class="muted"></span><button class="ghost icon" id="gear" title="Настройки">⚙️</button></span></div>
 
   <section id="v-today">
     <div class="card"><div class="row" style="justify-content:space-between"><h2 id="today-date"></h2><span class="muted" id="habit-count"></span></div><div id="habits"></div></div>
-    <div class="card"><h2>💰 Быстрый расход</h2><div id="quick-money"></div></div>
+    <div class="card"><h2>✅ Задачи дня</h2><div id="tasks"></div></div>
+    <div class="card"><h2>⏰ Расписание</h2><div id="schedule" class="muted">Загрузка…</div></div>
+    <div class="card"><h2>🏃 Спорт сегодня</h2><div id="today-sport"></div></div>
+    <div class="card"><h2>📝 Заметки дня</h2><div id="notes"></div></div>
+    <div class="card"><h2>Привычки за 14 дней</h2><div id="habit-grid" class="muted">Загрузка…</div></div>
   </section>
 
   <section id="v-money" class="hidden">
     <div class="card"><h2>Новая операция</h2><div id="money-form"></div></div>
     <div class="card"><h2>Счета</h2><div id="balances" class="muted">Загрузка…</div></div>
+    <div class="card"><h2>Бюджеты</h2><div id="budgets"></div></div>
     <div class="card"><h2 id="month-title">Этот месяц</h2><div id="month"></div></div>
+    <div class="card"><h2>Анализ: 6 месяцев</h2><div id="analysis"></div></div>
     <div class="card"><h2>Последние операции</h2><div id="recent"></div></div>
   </section>
 
-  <section id="v-habits" class="hidden">
-    <div class="card"><h2>Привычки за 14 дней</h2><div id="habit-grid" class="muted">Загрузка…</div></div>
+  <section id="v-sport" class="hidden">
+    <div class="card"><h2>Новая тренировка</h2><div id="sport-form"></div></div>
+    <div class="card"><h2>Цели недели</h2><div id="sport-goals" class="muted">Загрузка…</div></div>
+    <div class="card"><h2>Рост: 8 недель</h2><div id="sport-growth"></div></div>
+    <div class="card"><h2>Тренировки</h2><div id="sport-list"></div></div>
+  </section>
+
+  <section id="v-library" class="hidden">
+    <div class="card"><h2>Добавить</h2><div id="lib-form"></div></div>
+    <div class="card"><div class="seg" id="lib-tabs" style="margin-bottom:10px"></div><div id="lib-list" class="muted">Загрузка…</div></div>
   </section>
 
   <section id="v-more" class="hidden">
@@ -79,16 +103,16 @@ td.n,th.n{text-align:right;white-space:nowrap}
       <label for="vault-path" style="margin-top:8px">Папка хранилища в Dropbox</label><input id="vault-path">
       <div class="row" style="margin-top:10px"><button id="connect">Подключить Dropbox</button><button class="ghost" id="test">Проверить</button><button class="ghost" id="logout">Отключить</button></div>
     </div>
-    <div class="card"><h2>Navigators</h2><p class="muted">Рабочий сайт открывается отдельно. Что из Navigators подтягивать сюда (зарплату, уроки на сегодня), решим следующим шагом.</p><a href="https://navigators.adkhamovbakhtiyor.workers.dev" target="_blank" rel="noopener"><button class="ghost">Открыть Navigators</button></a></div>
+    <div class="card"><h2>Navigators</h2><p class="muted">Рабочий сайт открывается отдельно.</p><a href="https://navigators.adkhamovbakhtiyor.workers.dev" target="_blank" rel="noopener"><button class="ghost">Открыть Navigators</button></a></div>
     <div class="card"><h2>Очередь</h2><p class="muted" id="queue-info"></p><button class="ghost" id="flush">Отправить сейчас</button></div>
   </section>
 </main>
 
 <nav>
   <button data-v="today" class="on"><b>☀️</b>Сегодня</button>
-  <button data-v="money"><b>💰</b>Деньги</button>
-  <button data-v="habits"><b>✅</b>Привычки</button>
-  <button data-v="more"><b>⚙️</b>Ещё</button>
+  <button data-v="money"><b>💰</b>Финансы</button>
+  <button data-v="sport"><b>🏃</b>Спорт</button>
+  <button data-v="library"><b>📚</b>Библиотека</button>
 </nav>
 <div id="toast"></div>
 
@@ -103,7 +127,15 @@ const P = {
   hub: '05 Дисциплина/Дисциплина.md',
   ledger: '03 Финансы/Учёт',
   budget: '03 Финансы/Бюджет.md',
+  schedule: '05 Дисциплина/Распорядок.md',
+  sportHub: '05 Дисциплина/Спорт.md',
+  trainings: '05 Дисциплина/Тренировки',
+  sources: '06 Академия/Источники',
 };
+const TASKS_RE = /^#{2,4}\s.*Задачи дня/, NOTES_RE = /^#{2,4}\s.*Заметки дня/;
+const SPORTS = [['бег', '🏃 Бег'], ['плавание', '🏊 Плавание'], ['зал', '🏋️ Зал']];
+const KINDS = { 'Книга': 'Книги', 'Фильм': 'Фильмы', 'Сериал': 'Сериалы' };
+const STATUSES = ['в планах', 'в процессе', 'готово'];
 const LEDGER_HEADER = '| Дата | Счёт | Вид | Сумма | Валюта | Категория | Комментарий |\n| :--: | ---- | ---- | ----: | :----: | --------- | ----------- |';
 
 const $ = (s) => document.querySelector(s);
@@ -213,7 +245,7 @@ function fmList(fm, key) {
   const out = []; for (let j = i + 1; j < lines.length && /^\s+-|^-\s/.test(lines[j]); j++) out.push(unq(lines[j].replace(/^\s*-\s*/, '')));
   return out;
 }
-const fmVal = (fm, key) => { const m = fm && new RegExp('^' + key + '\\s*:\\s*(.*)$', 'm').exec(fm); return m ? unq(m[1]) : ''; };
+const fmVal = (fm, key) => { const m = fm && new RegExp('^' + key + '[ \\t]*:[ \\t]*(.*)$', 'm').exec(fm); return m ? unq(m[1]) : ''; };
 const yq = (s) => /^[-?:,\[\]{}#&*!|>'"%@`\s]|:\s|:$|\s#|\s$/.test(s) ? JSON.stringify(s) : s;
 function setFmList(text, key, list) {
   const { fm, body } = splitFM(text);
@@ -257,16 +289,97 @@ function addLedgerRow(text, line) { // как money.js: строка в коне
   lines.splice(j, 0, line); return lines.join('\n');
 }
 
+// ===== Правки заметок (чистые функции: те же применяются и к очереди) =====
+function setFmScalar(text, key, val) {
+  const { fm, body } = splitFM(text);
+  const line = key + ':' + (val === '' || val == null ? '' : ' ' + val);
+  if (fm == null) return '---\n' + line + '\n---\n' + text;
+  const lines = fm.split(/\r?\n/); const i = lines.findIndex((l) => new RegExp('^' + key + '\\s*:').test(l));
+  if (i < 0) lines.push(line); else lines[i] = line;
+  return '---\n' + lines.join('\n') + '\n---\n' + body;
+}
+function sectionBounds(lines, re) {
+  const h = lines.findIndex((l) => re.test(l)); if (h < 0) return null;
+  let e = h + 1; while (e < lines.length && !/^#{1,6}\s/.test(lines[e])) e++;
+  return [h, e];
+}
+function sectionAppend(text, re, heading, line) {
+  let lines = text.split('\n'); let b = sectionBounds(lines, re);
+  if (!b) return text.replace(/\s*$/, '') + '\n\n' + heading + '\n' + line + '\n';
+  // убрать пустые заготовки «- » и «- [ ] »
+  lines = lines.filter((l, i) => !(i > b[0] && i < b[1] && /^\s*-\s*(\[ \])?\s*$/.test(l)));
+  b = sectionBounds(lines, re);
+  let k = b[1]; while (k > b[0] + 1 && !lines[k - 1].trim()) k--;
+  // не вставлять внутрь блока кода
+  lines.splice(k, 0, line);
+  return lines.join('\n');
+}
+function sectionItems(text, re, task) {
+  const lines = text.split('\n'); const b = sectionBounds(lines, re); if (!b) return [];
+  const out = []; let inCode = false;
+  for (let i = b[0] + 1; i < b[1]; i++) {
+    const l = lines[i]; if (/^```/.test(l)) { inCode = !inCode; continue; } if (inCode) continue;
+    if (task) { const m = /^\s*-\s\[( |x|X)\]\s+(.+)$/.exec(l); if (m) out.push({ text: m[2].trim(), done: m[1] !== ' ' }); }
+    else { const m = /^\s*-\s+(.+)$/.exec(l); if (m && !/^\[( |x|X)\]/.test(m[1])) out.push(m[1].trim()); }
+  }
+  return out;
+}
+function toggleTask(text, task, done) {
+  const lines = text.split('\n'); const b = sectionBounds(lines, TASKS_RE); if (!b) return text;
+  for (let i = b[0] + 1; i < b[1]; i++) { const m = /^(\s*-\s)\[( |x|X)\](\s+)(.+)$/.exec(lines[i]); if (m && m[4].trim() === task) { lines[i] = m[1] + '[' + (done ? 'x' : ' ') + ']' + m[3] + m[4]; break; } }
+  return lines.join('\n');
+}
+const cleanName = (s) => String(s).replace(/[\\/:*?"<>|#^\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+const dayEdit = (op) => op.type === 'task' ? (t) => sectionAppend(t, TASKS_RE, '### 2. Задачи дня', '- [ ] ' + op.text)
+  : op.type === 'taskToggle' ? (t) => toggleTask(t, op.text, op.done)
+  : op.type === 'note' ? (t) => sectionAppend(t, NOTES_RE, '### 3. Заметки дня', '- ' + op.text)
+  : op.type === 'habits' ? (t) => setFmList(t, 'habits_done', op.list) : null;
+
+function trainingNote(op, name) {
+  const d = parseDate(op.date); const ex = (op.ex || []).filter((r) => r[0]);
+  const body = op.sport === 'зал'
+    ? '## Упражнения\n| Упражнение | Подходы × повторы | Вес, кг |\n| ---------- | :---------------: | :-----: |\n' + (ex.length ? ex : [['', '', '']]).map((r) => `| ${r.map((x) => String(x || '').replace(/\|/g, '/')).join(' | ')} |`).join('\n') + '\n'
+    : '## Как прошло\n- Темп / самочувствие: ' + (op.note || '') + '\n';
+  return `---\nday: ${iso(d)}\nsport: ${op.sport}\nkm: ${op.km || ''}\nm: ${op.m || ''}\nmin: ${op.min || ''}\nfeeling: ${op.feeling || ''}\ntags:\n  - тренировка\n---\n# ${name}\nДень: [[01 Ежедневные заметки/${dmy(d)}|${dmy(d)}]]\n\n${body}${op.sport === 'зал' && op.note ? '\n- ' + op.note + '\n' : ''}\n## Заметки\n- Самочувствие (1–10) запишите в свойство \`feeling\`.\n`;
+}
+function sourceNote(op) {
+  const today = iso(new Date());
+  return `---\nkind: ${op.kind}\nauthor: "${String(op.author || '').replace(/"/g, "'")}"\nurl: \ntopics:\nstatus: ${op.status}\nrating: ${op.rating || ''}\nstarted: ${op.status === 'в планах' ? '' : today}\nfinished: ${op.status === 'готово' ? today : ''}\ntags:\n  - источник\n---\n# ${op.title}\n**${op.kind}** · ${op.author || ''}\n\`\`\`dataviewjs\nawait dv.view("90_Шаблоны/Скрипты/choice", {key: "status", label: "Статус", options: ["в процессе", "готово"]})\n\`\`\`\n\n## Кратко (2–3 предложения своими словами)\n- \n\n## Главные мысли\n1. \n2. \n3. \n\n## Цитаты\n> \n\n## Мой анализ\n- Согласен / не согласен: \n- Сильные стороны: \n- Слабые стороны: \n\n## Что применю в жизни\n- [ ] \n`;
+}
+async function listAll(path, recursive) {
+  const tok = await dbx.token(); const out = [];
+  let r = await fetch('https://api.dropboxapi.com/2/files/list_folder', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ path: dbx.path(path), recursive: !!recursive }) });
+  if (r.status === 409) return [];
+  for (;;) {
+    if (!r.ok) throw new Error('Dropbox ' + r.status);
+    const j = await r.json(); for (const e of j.entries) if (e['.tag'] === 'file') out.push(e.path_display.slice(dbx.root().length + 1));
+    if (!j.has_more) break;
+    r = await fetch('https://api.dropboxapi.com/2/files/list_folder/continue', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ cursor: j.cursor }) });
+  }
+  return out;
+}
+
 // ===== Очередь: всё, что ещё не дошло до Dropbox =====
 const queue = { all: () => LS.get('queue', []), save: (q) => { LS.set('queue', q); showQueue(); } };
 async function apply(op) {
-  if (op.type === 'money') {
+  const edit = dayEdit(op);
+  if (edit) { const d = parseDate(op.date); await dbx.modify(`${P.daily}/${dmy(d)}.md`, edit, () => dailyFromTemplate(d)); }
+  else if (op.type === 'money') {
     const d = parseDate(op.date); const clean = (s) => String(s ?? '').replace(/\|/g, '/').trim();
     const line = `| ${dmy(d)} | ${clean(op.account)} | ${op.income ? 'Доход' : 'Расход'} | ${op.amount} | ${op.cur} | ${clean(op.cat)} | ${clean(op.note)} |`;
     await dbx.modify(`${P.ledger}/${fmtDate(d, 'YYYY-MM')}.md`, (t) => addLedgerRow(t, line), async () => ledgerTemplate(d));
-  } else if (op.type === 'habits') {
-    const d = parseDate(op.date);
-    await dbx.modify(`${P.daily}/${dmy(d)}.md`, (t) => setFmList(t, 'habits_done', op.list), () => dailyFromTemplate(d));
+  } else if (op.type === 'training') {
+    const base = `${dmy(parseDate(op.date))} ${op.sport[0].toUpperCase() + op.sport.slice(1)}`;
+    for (let i = 1; i < 20; i++) { const name = i === 1 ? base : `${base} ${i}`; if (await dbx.write(`${P.trainings}/${name}.md`, trainingNote(op, name))) return; }
+    throw new Error('Не удалось создать заметку тренировки');
+  } else if (op.type === 'source') {
+    const base = `${P.sources}/${KINDS[op.kind]}/${cleanName(op.title)}`;
+    for (let i = 1; i < 20; i++) { if (await dbx.write(`${base}${i === 1 ? '' : ' ' + i}.md`, sourceNote(op))) return; }
+    throw new Error('Не удалось создать заметку');
+  } else if (op.type === 'sourceSet') {
+    await dbx.modify(op.path, (t) => { let x = setFmScalar(t, 'status', op.status); if (op.rating !== undefined) x = setFmScalar(x, 'rating', op.rating);
+      if (op.status === 'готово' && !fmVal(splitFM(x).fm, 'finished')) x = setFmScalar(x, 'finished', iso(new Date()));
+      if (op.status !== 'в планах' && !fmVal(splitFM(x).fm, 'started')) x = setFmScalar(x, 'started', iso(new Date())); return x; }, async () => { throw new Error('Заметка не найдена: ' + op.path); });
   }
 }
 let flushing = false;
@@ -275,7 +388,6 @@ async function flush() {
   try {
     let q = queue.all();
     while (q.length) {
-      // подряд идущие отметки привычек за один день сводим к последней
       const op = q[0];
       if (op.type === 'habits' && q.some((x, i) => i > 0 && x.type === 'habits' && x.date === op.date)) { q.shift(); queue.save(q); continue; }
       await apply(op); q = queue.all(); q.shift(); queue.save(q);
@@ -289,14 +401,14 @@ function setStatus(t) { $('#status').textContent = t; }
 function showQueue() { const n = queue.all().length; $('#queue-info').textContent = n ? `Ждут отправки: ${n}` : 'Всё отправлено в Obsidian.'; if (n) setStatus(`⏳ в очереди: ${n}`); }
 
 // ===== Данные из хранилища (с кэшем, чтобы работало и без интернета) =====
-const state = { habits: LS.get('c_habits', []), done: LS.get('c_done', {}), fin: LS.get('c_fin', null) };
+const state = { habits: LS.get('c_habits', []), done: LS.get('c_done', {}), fin: LS.get('c_fin', null), dayText: LS.get('c_day', ''), sched: LS.get('c_sched', null), sport: LS.get('c_sport', null), lib: LS.get('c_lib', null) };
+const pendingFor = (date, text) => queue.all().filter((o) => o.date === date && dayEdit(o)).reduce((t, o) => dayEdit(o)(t), text);
 async function loadHabits() {
   const hub = await dbx.read(P.hub); if (hub) { state.habits = fmList(splitFM(hub.text).fm, 'habits'); LS.set('c_habits', state.habits); }
-  const days = last(14);
-  await Promise.all(days.map(async (d) => { const f = await dbx.read(`${P.daily}/${dmy(d)}.md`); state.done[iso(d)] = f ? fmList(splitFM(f.text).fm, 'habits_done') : (state.done[iso(d)] || []); }));
-  // то, что ещё в очереди, важнее прочитанного
+  const days = last(14); const today = iso(new Date());
+  await Promise.all(days.map(async (d) => { const f = await dbx.read(`${P.daily}/${dmy(d)}.md`); state.done[iso(d)] = f ? fmList(splitFM(f.text).fm, 'habits_done') : (state.done[iso(d)] || []); if (iso(d) === today) state.dayText = pendingFor(today, f ? f.text : await dailyFromTemplate(d)); }));
   for (const op of queue.all()) if (op.type === 'habits') state.done[op.date] = op.list;
-  LS.set('c_done', state.done);
+  LS.set('c_done', state.done); LS.set('c_day', state.dayText);
 }
 async function loadFinance() {
   const b = await dbx.read(P.budget); const fm = b ? splitFM(b.text).fm : null; const ts = b ? tables(b.text) : [];
@@ -304,28 +416,100 @@ async function loadFinance() {
   const budgets = (ts.find((t) => /^бюджет/i.test(t.header[0])) || { rows: [] }).rows.map((r) => ({ name: r[0], cats: (r[1] || '').split(',').map((x) => x.trim()).filter(Boolean), limit: num(r[2]), cur: curOf(r[3]) }));
   const files = (await dbx.list(P.ledger)).filter((n) => /\.md$/.test(n));
   const rows = [];
-  for (const n of files) { const f = await dbx.read(`${P.ledger}/${n}`); if (!f) continue;
+  await Promise.all(files.map(async (n) => { const f = await dbx.read(`${P.ledger}/${n}`); if (!f) return;
     for (const t of tables(f.text)) { if (!/^дата/i.test(t.header[0])) continue;
-      for (const r of t.rows) { const d = parseDate(r[0] || ''); if (!d || !num(r[3])) continue; rows.push({ date: iso(d), account: r[1], income: /доход/i.test(r[2]), amount: num(r[3]), cur: curOf(r[4]), cat: r[5] || 'Другое', note: r[6] || '' }); } } }
+      for (const r of t.rows) { const d = parseDate(r[0] || ''); if (!d || !num(r[3])) continue; rows.push({ date: iso(d), account: r[1], income: /доход/i.test(r[2]), amount: num(r[3]), cur: curOf(r[4]), cat: r[5] || 'Другое', note: r[6] || '' }); } } }));
+  for (const op of queue.all()) if (op.type === 'money') rows.push({ ...op });
   state.fin = { rate: num(fmVal(fm, 'usd_rate')) || 12000, accounts: acc.length ? acc : [{ name: 'Наличные', cur: 'сум', start: 0 }], budgets,
     cats: fmList(fm, 'categories').length ? fmList(fm, 'categories') : ['Еда', 'Транспорт', 'Дом', 'Другое'],
     incomeCats: fmList(fm, 'income_categories').length ? fmList(fm, 'income_categories') : ['Зарплата', 'Бизнес', 'Другое'], rows };
   LS.set('c_fin', state.fin);
 }
+async function loadSchedule() {
+  const f = await dbx.read(P.schedule); if (!f) return;
+  const { fm, body } = splitFM(f.text); const part = (name) => { const m = body.split(/^## /m).find((x) => x.startsWith(name)); const t = m ? tables(m)[0] : null; return t ? t.rows.map((r) => ({ name: r[1], start: r[2], end: r[3] })).filter((r) => /\d/.test(r.start)) : []; };
+  state.sched = { weekend: fmList(fm, 'weekend'), work: part('Будни'), rest: part('Выходные') }; LS.set('c_sched', state.sched);
+}
+async function loadSport() {
+  const hub = await dbx.read(P.sportHub); const fm = hub ? splitFM(hub.text).fm : null;
+  const files = (await listAll(P.trainings)).filter((p) => /\.md$/.test(p));
+  const list = (await Promise.all(files.map(async (p) => { const f = await dbx.read(p); if (!f) return null; const x = splitFM(f.text).fm;
+    return { path: p, name: p.split('/').pop().replace(/\.md$/, ''), day: fmVal(x, 'day'), sport: fmVal(x, 'sport'), km: num(fmVal(x, 'km')), m: num(fmVal(x, 'm')), min: num(fmVal(x, 'min')), feeling: fmVal(x, 'feeling') }; }))).filter((x) => x && x.day);
+  for (const op of queue.all()) if (op.type === 'training') list.push({ name: op.date + ' ' + op.sport, day: op.date, sport: op.sport, km: num(op.km), m: num(op.m), min: num(op.min), feeling: op.feeling });
+  state.sport = { goals: { run: num(fmVal(fm, 'goal_run_km_week')), swim: num(fmVal(fm, 'goal_swim_m_week')), gym: num(fmVal(fm, 'goal_gym_week')) }, list: list.sort((a, b) => b.day.localeCompare(a.day)) };
+  LS.set('c_sport', state.sport);
+}
+async function loadLibrary() {
+  const files = (await listAll(P.sources, true)).filter((p) => /\.md$/.test(p));
+  const items = (await Promise.all(files.map(async (p) => { const f = await dbx.read(p); if (!f) return null; const x = splitFM(f.text).fm;
+    return { path: p, title: p.split('/').pop().replace(/\.md$/, ''), kind: fmVal(x, 'kind'), author: fmVal(x, 'author'), status: fmVal(x, 'status') || 'в процессе', rating: fmVal(x, 'rating'), started: fmVal(x, 'started'), finished: fmVal(x, 'finished') }; }))).filter(Boolean);
+  for (const op of queue.all()) { if (op.type === 'source') items.push({ path: '', title: op.title, kind: op.kind, author: op.author, status: op.status, rating: op.rating }); if (op.type === 'sourceSet') { const it = items.find((i) => i.path === op.path); if (it) { it.status = op.status; if (op.rating !== undefined) it.rating = op.rating; } } }
+  state.lib = items; LS.set('c_lib', items);
+}
 const last = (n) => { const a = []; const t = new Date(); t.setHours(12, 0, 0, 0); for (let i = n - 1; i >= 0; i--) { const d = new Date(t); d.setDate(t.getDate() - i); a.push(d); } return a; };
+const monday = (d) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+const noData = () => el('p', { class: 'muted' }, LS.get('tok', null) ? 'Загрузка…' : 'Подключите Dropbox: ⚙️ вверху.');
+function inputRow(ph, onAdd) {
+  const i = el('input', { placeholder: ph }); const go = () => { const v = i.value.trim(); if (!v) return; onAdd(v.replace(/\n/g, ' ')); i.value = ''; };
+  i.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+  return el('div', { class: 'row', style: 'margin-top:8px;flex-wrap:nowrap' }, i, el('button', { type: 'button', on: { click: go } }, '＋'));
+}
+function dayOp(op) { const today = iso(new Date()); op.date = today; state.dayText = dayEdit(op)(state.dayText || ''); LS.set('c_day', state.dayText); push(op); renderDay(); }
+const cols = (vals, labels, cls, fmt) => { const max = Math.max(1, ...vals); return el('div', { class: 'cols' }, ...vals.map((v, i) => el('div', { title: fmt ? fmt(v) : String(v) }, el('span', {}, v ? (fmt ? fmt(v) : String(v)) : ''), el('i', { class: cls || '', style: `height:${Math.round(v / max * 60)}px` }), labels[i]))); };
 
-// ===== Экраны =====
+// ===== Сегодня =====
 function renderToday() {
   const d = new Date(); $('#today-date').textContent = fmtDate(d, 'dddd, D MMMM');
   const key = iso(d); const done = new Set(state.done[key] || []); const box = $('#habits'); box.replaceChildren();
-  if (!state.habits.length) box.append(el('p', { class: 'muted' }, LS.get('tok', null) ? 'Список привычек задаётся в Obsidian: «Дисциплина», свойство habits.' : 'Подключите Dropbox во вкладке «Ещё».'));
+  if (!state.habits.length) box.append(noData());
   for (const h of state.habits) {
     const on = done.has(h);
-    box.append(el('button', { class: 'habit' + (on ? ' on' : ''), on: { click: () => { on ? done.delete(h) : done.add(h); const list = state.habits.filter((x) => done.has(x)); state.done[key] = list; LS.set('c_done', state.done); push({ type: 'habits', date: key, list }); renderToday(); renderHabitGrid(); } } }, el('span', { class: 'box' }, on ? '✅' : '⬜'), h));
+    box.append(el('button', { class: 'habit' + (on ? ' on' : ''), on: { click: () => { on ? done.delete(h) : done.add(h); const list = state.habits.filter((x) => done.has(x)); state.done[key] = list; LS.set('c_done', state.done); dayOp({ type: 'habits', list }); renderToday(); renderHabitGrid(); } } }, el('span', { class: 'box' }, on ? '✅' : '⬜'), h));
   }
   $('#habit-count').textContent = state.habits.length ? `${state.habits.filter((x) => done.has(x)).length}/${state.habits.length}` : '';
-  renderMoneyForm($('#quick-money'), true);
+  renderDay(); renderSchedule(); renderTodaySport();
 }
+function renderDay() {
+  const text = state.dayText || ''; const tasks = sectionItems(text, TASKS_RE, true); const notes = sectionItems(text, NOTES_RE, false);
+  const tb = $('#tasks'); tb.replaceChildren();
+  for (const t of tasks) tb.append(el('div', { class: 'task' + (t.done ? ' done' : ''), on: { click: () => dayOp({ type: 'taskToggle', text: t.text, done: !t.done }) } }, el('b', {}, t.done ? '☑' : '☐'), el('span', {}, t.text)));
+  if (!tasks.length) tb.append(el('p', { class: 'muted' }, 'Задач пока нет.'));
+  tb.append(inputRow('Новая задача', (v) => dayOp({ type: 'task', text: v })));
+  const nb = $('#notes'); nb.replaceChildren();
+  for (const n of notes) nb.append(el('div', { class: 'item' }, n));
+  if (!notes.length) nb.append(el('p', { class: 'muted' }, 'Заметок пока нет.'));
+  nb.append(inputRow('Мысль, событие, идея…', (v) => dayOp({ type: 'note', text: v })));
+}
+let schedAll = false;
+function renderSchedule() {
+  const box = $('#schedule'); const s = state.sched; if (!s) { box.replaceChildren(noData()); return; }
+  const now = new Date(); const wd = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][now.getDay()]; const list = s.weekend.includes(wd) && s.rest.length ? s.rest : s.work;
+  const mins = (t) => { const m = /(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; }; const cur = now.getHours() * 60 + now.getMinutes();
+  const rows = list.map((r) => { let a = mins(r.start), b = mins(r.end); if (b != null && a != null && b < a) b += 1440; const c = cur < a && cur + 1440 <= (b || 0) ? cur + 1440 : cur;
+    const cls = a != null && b != null && c >= a && c < b ? 'now' : b != null && c >= b ? 'past' : ''; return el('div', { class: 'sched ' + cls }, el('b', {}, `${r.start}–${r.end}`), el('span', {}, (cls === 'now' ? '▶ ' : '') + r.name)); });
+  let i0 = rows.findIndex((r) => !r.classList.contains('past')); if (i0 < 0) i0 = rows.length; const from = Math.max(0, i0 - 1);
+  const short = rows.slice(from, from + 6); box.replaceChildren(...(schedAll ? rows : short));
+  if (rows.length > short.length) box.append(el('button', { class: 'ghost', type: 'button', style: 'margin-top:8px', on: { click: () => { schedAll = !schedAll; renderSchedule(); } } }, schedAll ? 'Свернуть' : 'Весь день'));
+  if (!list.length) box.replaceChildren(el('p', { class: 'muted' }, 'Расписание задаётся в Obsidian: «Распорядок».'));
+}
+function renderTodaySport() {
+  const box = $('#today-sport'); const today = iso(new Date()); const t = (state.sport?.list || []).filter((x) => x.day === today);
+  box.replaceChildren(...t.map((x) => el('div', { class: 'item' }, sportLine(x))));
+  if (!t.length) box.append(el('p', { class: 'muted' }, 'Сегодня тренировок ещё не было.'));
+  box.append(el('button', { class: 'ghost', type: 'button', on: { click: () => show('sport') } }, '＋ Тренировка'));
+}
+const sportLine = (x) => `${(SPORTS.find((s) => s[0] === x.sport) || ['', x.sport])[1]}${x.km ? ' · ' + x.km + ' км' : ''}${x.m ? ' · ' + x.m + ' м' : ''}${x.min ? ' · ' + x.min + ' мин' : ''}${x.feeling ? ' · самочувствие ' + x.feeling : ''}`;
+function renderHabitGrid() {
+  const g = $('#habit-grid'); if (!state.habits.length) { g.textContent = 'Нет привычек.'; return; }
+  const days = last(14); const t = el('table'); const hr = el('tr', {}, el('th', {}, ''));
+  days.forEach((d) => hr.append(el('th', { class: 'muted', style: 'font-size:11px;text-align:center' }, String(d.getDate())))); hr.append(el('th', { class: 'n' }, '%')); t.append(hr);
+  for (const h of state.habits) { const tr = el('tr', {}, el('td', { style: 'font-size:13px' }, h)); let n = 0;
+    for (const d of days) { const on = (state.done[iso(d)] || []).includes(h); if (on) n++; tr.append(el('td', { style: 'text-align:center;padding:2px' }, el('span', { class: 'dot' + (on ? ' on' : '') }))); }
+    tr.append(el('td', { class: 'n' }, Math.round(n / days.length * 100) + '%')); t.append(tr); }
+  g.replaceChildren(el('div', { style: 'overflow-x:auto' }, t));
+}
+
+// ===== Финансы =====
 function renderMoneyForm(box, quick) {
   const f = state.fin || { accounts: [{ name: 'Наличные', cur: 'сум' }], cats: ['Еда', 'Транспорт', 'Другое'], incomeCats: ['Зарплата', 'Другое'] };
   let income = false;
@@ -351,31 +535,102 @@ function renderMoneyForm(box, quick) {
 }
 function renderFinance() {
   renderMoneyForm($('#money-form'), false);
-  const f = state.fin; if (!f) { $('#balances').textContent = LS.get('tok', null) ? 'Загрузка…' : 'Подключите Dropbox во вкладке «Ещё».'; return; }
-  const toSum = (a, c) => c === 'USD' ? a * f.rate : a;
+  const f = state.fin; if (!f) { $('#balances').replaceChildren(noData()); return; }
+  const toSum = (a, c) => c === 'USD' ? a * f.rate : a; const ms = (v) => money(v, 'сум');
   const bal = $('#balances'); bal.replaceChildren(); const t = el('table'); let total = 0;
-  for (const a of f.accounts) { const v = a.start + f.rows.filter((r) => r.account.toLowerCase() === a.name.toLowerCase()).reduce((s, r) => s + (r.income ? 1 : -1) * r.amount, 0); total += toSum(v, a.cur); t.append(el('tr', {}, el('td', {}, a.name), el('td', { class: 'n' }, money(v, a.cur)))); }
-  t.append(el('tr', {}, el('th', {}, 'Всего'), el('th', { class: 'n' }, money(total, 'сум')))); bal.append(t);
+  for (const a of f.accounts) { const v = a.start + f.rows.filter((r) => String(r.account).toLowerCase() === a.name.toLowerCase()).reduce((s, r) => s + (r.income ? 1 : -1) * r.amount, 0); total += toSum(v, a.cur); t.append(el('tr', {}, el('td', {}, a.name), el('td', { class: 'n' }, money(v, a.cur)))); }
+  t.append(el('tr', {}, el('th', {}, 'Всего'), el('th', { class: 'n' }, ms(total)))); bal.append(t);
   const now = new Date(); const ym = iso(now).slice(0, 7); $('#month-title').textContent = 'Этот месяц: ' + MONTHS_NOM[now.getMonth()];
-  const mrows = f.rows.filter((r) => r.date.startsWith(ym)); const inc = mrows.filter((r) => r.income).reduce((s, r) => s + toSum(r.amount, r.cur), 0); const exp = mrows.filter((r) => !r.income).reduce((s, r) => s + toSum(r.amount, r.cur), 0);
+  const mrows = f.rows.filter((r) => r.date.startsWith(ym)); const sum = (rs, inc) => rs.filter((r) => r.income === inc).reduce((s, r) => s + toSum(r.amount, r.cur), 0);
+  const inc = sum(mrows, true), exp = sum(mrows, false);
+  // бюджеты
+  const bb = $('#budgets'); bb.replaceChildren();
+  for (const b of f.budgets) { const spent = mrows.filter((r) => !r.income && b.cats.includes(r.cat)).reduce((s, r) => s + toSum(r.amount, r.cur), 0); const lim = toSum(b.limit, b.cur); const pct = lim ? Math.min(100, spent / lim * 100) : 0;
+    bb.append(el('div', { style: 'margin:8px 0' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', {}, b.name), el('span', { class: lim && spent > lim ? 'exp' : 'muted' }, lim ? `${ms(spent)} из ${ms(lim)}` : `${ms(spent)} · лимит не задан`)), el('div', { class: 'bar' }, el('i', { style: `width:${pct.toFixed(1)}%;${lim && spent > lim ? 'background:var(--bad)' : ''}` })))); }
+  if (!f.budgets.length) bb.append(el('p', { class: 'muted' }, 'Бюджеты задаются в Obsidian: «Бюджет».'));
+  else if (!f.budgets.some((b) => b.limit > 0)) bb.append(el('p', { class: 'muted' }, 'Лимиты пока 0: впишите их в таблицу «Бюджеты на месяц» в заметке «Бюджет».'));
+  // месяц по категориям
   const byCat = {}; for (const r of mrows) if (!r.income) byCat[r.cat] = (byCat[r.cat] || 0) + toSum(r.amount, r.cur);
-  const m = $('#month'); m.replaceChildren(el('p', {}, el('span', { class: 'inc' }, '+' + money(inc, 'сум')), '   ', el('span', { class: 'exp' }, '−' + money(exp, 'сум'))));
+  const day = now.getDate(); const m = $('#month'); m.replaceChildren(el('p', {}, el('span', { class: 'inc' }, '+' + ms(inc)), '   ', el('span', { class: 'exp' }, '−' + ms(exp)), el('br'), el('span', { class: 'muted' }, `В среднем ${ms(exp / day)} в день · прогноз на месяц ${ms(exp / day * new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate())}`)));
   const max = Math.max(1, ...Object.values(byCat));
-  for (const [c, v] of Object.entries(byCat).sort((a, b) => b[1] - a[1])) { const bar = el('div', { class: 'bar' }, el('i', { style: `width:${(v / max * 100).toFixed(1)}%` })); m.append(el('div', { style: 'margin:6px 0' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', {}, c), el('span', { class: 'muted' }, money(v, 'сум'))), bar)); }
-  for (const b of f.budgets.filter((b) => b.limit > 0)) { const spent = mrows.filter((r) => !r.income && b.cats.includes(r.cat)).reduce((s, r) => s + toSum(r.amount, r.cur), 0); m.append(el('p', { class: 'muted' }, `${b.name}: ${money(spent, 'сум')} из ${money(b.limit, b.cur)}`)); }
+  for (const [c, v] of Object.entries(byCat).sort((a, b) => b[1] - a[1])) m.append(el('div', { style: 'margin:6px 0' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', {}, c), el('span', { class: 'muted' }, `${ms(v)} · ${Math.round(v / exp * 100)}%`)), el('div', { class: 'bar' }, el('i', { style: `width:${(v / max * 100).toFixed(1)}%` }))));
   if (!mrows.length) m.append(el('p', { class: 'muted' }, 'В этом месяце операций пока нет.'));
+  // анализ 6 месяцев
+  const months = []; for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push(iso(d).slice(0, 7)); }
+  const mi = months.map((k) => sum(f.rows.filter((r) => r.date.startsWith(k)), true)), me = months.map((k) => sum(f.rows.filter((r) => r.date.startsWith(k)), false));
+  const lbl = months.map((k) => MONTHS_NOM[+k.slice(5) - 1].slice(0, 3)); const short = (v) => v >= 1e6 ? (v / 1e6).toFixed(1) + 'м' : v >= 1e3 ? Math.round(v / 1e3) + 'к' : String(Math.round(v));
+  const prev = me[4]; const an = $('#analysis');
+  an.replaceChildren(el('div', { class: 'muted' }, 'Расходы'), cols(me, lbl, 'e', short), el('div', { class: 'muted', style: 'margin-top:8px' }, 'Доходы'), cols(mi, lbl, '', short),
+    el('p', { class: 'muted' }, prev ? `Расходы к прошлому месяцу: ${exp >= prev ? '+' : '−'}${Math.abs(Math.round((exp - prev) / prev * 100))}% (пока прошло ${day} дн.)` : 'Сравнение появится, когда накопятся данные за прошлый месяц.'));
   const rec = $('#recent'); const rt = el('table');
   for (const r of [...f.rows].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15)) rt.append(el('tr', {}, el('td', { class: 'muted' }, r.date.slice(8) + '.' + r.date.slice(5, 7)), el('td', {}, r.cat + (r.note ? ' · ' + r.note : '')), el('td', { class: 'n ' + (r.income ? 'inc' : 'exp') }, (r.income ? '+' : '−') + money(r.amount, r.cur))));
   rec.replaceChildren(f.rows.length ? rt : el('p', { class: 'muted' }, 'Операций пока нет.'));
 }
-function renderHabitGrid() {
-  const g = $('#habit-grid'); if (!state.habits.length) { g.textContent = 'Нет привычек.'; return; }
-  const days = last(14); const t = el('table'); const hr = el('tr', {}, el('th', {}, ''));
-  days.forEach((d) => hr.append(el('th', { class: 'muted', style: 'font-size:11px;text-align:center' }, String(d.getDate())))); hr.append(el('th', { class: 'n' }, '%')); t.append(hr);
-  for (const h of state.habits) { const tr = el('tr', {}, el('td', { style: 'font-size:13px' }, h)); let n = 0;
-    for (const d of days) { const on = (state.done[iso(d)] || []).includes(h); if (on) n++; tr.append(el('td', { style: 'text-align:center;padding:2px' }, el('span', { class: 'dot' + (on ? ' on' : '') }))); }
-    tr.append(el('td', { class: 'n' }, Math.round(n / days.length * 100) + '%')); t.append(tr); }
-  g.replaceChildren(el('div', { style: 'overflow-x:auto' }, t));
+
+// ===== Спорт =====
+function renderSportForm() {
+  let sport = 'бег'; const box = $('#sport-form');
+  const date = el('input', { type: 'date', value: iso(new Date()) }); const km = el('input', { type: 'number', step: 'any', placeholder: 'Дистанция, км' }); const mm = el('input', { type: 'number', placeholder: 'Дистанция, м' });
+  const min = el('input', { type: 'number', placeholder: 'Минут' }); const feel = el('select'); feel.append(el('option', { value: '' }, 'Самочувствие')); for (let i = 10; i >= 1; i--) feel.append(el('option', { value: String(i) }, String(i)));
+  const note = el('input', { placeholder: 'Как прошло' }); const exBox = el('div'); const exRow = () => exBox.append(el('div', { class: 'row', style: 'flex-wrap:nowrap;margin-top:6px' }, el('input', { placeholder: 'Упражнение' }), el('input', { placeholder: '3×10', style: 'max-width:90px' }), el('input', { placeholder: 'кг', style: 'max-width:70px' })));
+  const addEx = el('button', { class: 'ghost', type: 'button', style: 'margin-top:6px', on: { click: exRow } }, '＋ упражнение');
+  const seg = el('div', { class: 'seg', style: 'margin-bottom:8px' }); const fields = el('div');
+  const draw = () => { seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.s === sport)); fields.replaceChildren(el('div', { class: 'grid2' }, date, sport === 'бег' ? km : sport === 'плавание' ? mm : min), el('div', { class: 'grid2', style: 'margin-top:8px' }, sport === 'зал' ? feel : min, sport === 'зал' ? note : feel), sport === 'зал' ? el('div', {}, exBox, addEx) : el('div', { style: 'margin-top:8px' }, note)); if (sport === 'зал' && !exBox.children.length) exRow(); };
+  for (const [k, l] of SPORTS) seg.append(el('button', { type: 'button', 'data-s': k, on: { click: () => { sport = k; draw(); } } }, l));
+  const save = el('button', { type: 'button', style: 'margin-top:10px', on: { click: () => {
+    const ex = [...exBox.children].map((r) => [...r.querySelectorAll('input')].map((i) => i.value.trim()));
+    const op = { type: 'training', date: date.value || iso(new Date()), sport, km: sport === 'бег' ? km.value : '', m: sport === 'плавание' ? mm.value : '', min: min.value, feeling: feel.value, note: note.value.trim(), ex: sport === 'зал' ? ex : [] };
+    if (!op.min && !op.km && !op.m && !ex.some((r) => r[0])) { toast('Впишите дистанцию, время или упражнения'); return; }
+    push(op); (state.sport ||= { goals: {}, list: [] }).list.unshift({ name: '', day: op.date, sport, km: num(op.km), m: num(op.m), min: num(op.min), feeling: op.feeling }); LS.set('c_sport', state.sport);
+    [km, mm, min, note].forEach((i) => (i.value = '')); feel.value = ''; exBox.replaceChildren(); draw(); renderSport(); renderTodaySport(); toast('Тренировка записана');
+  } } }, 'Записать');
+  draw(); box.replaceChildren(seg, fields, save);
+}
+function renderSport() {
+  const s = state.sport; if (!s) { $('#sport-goals').replaceChildren(noData()); return; }
+  const wk = iso(monday(new Date())); const thisWeek = s.list.filter((x) => x.day >= wk);
+  const run = thisWeek.filter((x) => x.sport === 'бег').reduce((a, x) => a + x.km, 0), swim = thisWeek.filter((x) => x.sport === 'плавание').reduce((a, x) => a + x.m, 0), gym = thisWeek.filter((x) => x.sport === 'зал').length;
+  const goal = (name, v, g, unit) => el('div', { style: 'margin:8px 0' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', {}, name), el('span', { class: 'muted' }, `${Math.round(v * 10) / 10}${g ? ' из ' + g : ''} ${unit}`)), el('div', { class: 'bar' }, el('i', { style: `width:${g ? Math.min(100, v / g * 100) : 0}%;background:var(--acc2)` })));
+  $('#sport-goals').replaceChildren(goal('🏃 Бег', run, s.goals.run, 'км'), goal('🏊 Плавание', swim, s.goals.swim, 'м'), goal('🏋️ Зал', gym, s.goals.gym, 'раз'), el('p', { class: 'muted' }, 'Цели меняются в Obsidian: заметка «Спорт», свойства вверху.'));
+  const weeks = []; for (let i = 7; i >= 0; i--) { const d = monday(new Date()); d.setDate(d.getDate() - 7 * i); weeks.push(iso(d)); }
+  const inWeek = (x, w, j) => x.day >= w && (j === 7 || x.day < weeks[j + 1]); const lbl = weeks.map((w) => w.slice(8) + '.' + w.slice(5, 7));
+  const series = (fn) => weeks.map((w, j) => s.list.filter((x) => inWeek(x, w, j)).reduce((a, x) => a + fn(x), 0));
+  const r = series((x) => x.sport === 'бег' ? x.km : 0), sw = series((x) => x.sport === 'плавание' ? x.m : 0), g = series((x) => x.sport === 'зал' ? 1 : 0), mins = series((x) => x.min);
+  $('#sport-growth').replaceChildren(el('div', { class: 'muted' }, 'Бег, км'), cols(r, lbl, '', (v) => String(Math.round(v * 10) / 10)), el('div', { class: 'muted', style: 'margin-top:8px' }, 'Плавание, м'), cols(sw, lbl), el('div', { class: 'muted', style: 'margin-top:8px' }, 'Зал, раз'), cols(g, lbl), el('div', { class: 'muted', style: 'margin-top:8px' }, 'Всего минут'), cols(mins, lbl));
+  const lb = $('#sport-list'); lb.replaceChildren(...s.list.slice(0, 20).map((x) => el('div', { class: 'item' }, el('span', { class: 'muted' }, x.day.slice(8) + '.' + x.day.slice(5, 7) + '  '), sportLine(x))));
+  if (!s.list.length) lb.append(el('p', { class: 'muted' }, 'Тренировок пока нет.'));
+}
+
+// ===== Библиотека =====
+let libTab = 'Все';
+function renderLibForm() {
+  const kind = el('select'); Object.keys(KINDS).forEach((k) => kind.append(el('option', { value: k }, k)));
+  const title = el('input', { placeholder: 'Название' }); const author = el('input', { placeholder: 'Автор / режиссёр' });
+  const status = el('select'); STATUSES.forEach((s) => status.append(el('option', { value: s }, s)));
+  const rating = el('select'); rating.append(el('option', { value: '' }, 'Оценка')); for (let i = 10; i >= 1; i--) rating.append(el('option', { value: String(i) }, String(i)));
+  const save = el('button', { type: 'button', style: 'margin-top:10px', on: { click: () => {
+    const t = cleanName(title.value); if (!t) { toast('Впишите название'); title.focus(); return; }
+    const op = { type: 'source', kind: kind.value, title: t, author: author.value.trim(), status: status.value, rating: status.value === 'готово' ? rating.value : '' };
+    push(op); (state.lib ||= []).unshift({ path: '', title: t, kind: op.kind, author: op.author, status: op.status, rating: op.rating }); LS.set('c_lib', state.lib);
+    title.value = ''; author.value = ''; rating.value = ''; renderLibrary(); toast('Добавлено в библиотеку');
+  } } }, 'Добавить');
+  $('#lib-form').replaceChildren(el('div', { class: 'grid2' }, kind, status), el('div', { style: 'margin-top:8px' }, title), el('div', { class: 'grid2', style: 'margin-top:8px' }, author, rating), save);
+}
+function renderLibrary() {
+  const tabs = $('#lib-tabs'); tabs.replaceChildren(...['Все', ...Object.keys(KINDS)].map((k) => el('button', { type: 'button', class: k === libTab ? 'on' : '', on: { click: () => { libTab = k; renderLibrary(); } } }, k === 'Все' ? 'Все' : KINDS[k])));
+  const box = $('#lib-list'); const items = state.lib; if (!items) { box.replaceChildren(noData()); return; }
+  const list = items.filter((i) => libTab === 'Все' || i.kind === libTab); const order = { 'в процессе': 0, 'в планах': 1, 'готово': 2 };
+  list.sort((a, b) => (order[a.status] ?? 1) - (order[b.status] ?? 1) || String(b.finished || b.started || '').localeCompare(String(a.finished || a.started || '')));
+  const done = items.filter((i) => i.status === 'готово' && String(i.finished || '').startsWith(String(new Date().getFullYear())));
+  box.replaceChildren(el('p', { class: 'muted' }, `Завершено в этом году: ${done.length} (книг ${done.filter((i) => i.kind === 'Книга').length}, фильмов ${done.filter((i) => i.kind === 'Фильм').length}, сериалов ${done.filter((i) => i.kind === 'Сериал').length})`));
+  for (const it of list) {
+    const st = el('select', { style: 'width:auto;padding:6px' }); STATUSES.forEach((s) => st.append(el('option', { value: s }, s))); if (!STATUSES.includes(it.status)) st.append(el('option', { value: it.status }, it.status)); st.value = it.status;
+    const rt = el('select', { style: 'width:auto;padding:6px' }); rt.append(el('option', { value: '' }, '—')); for (let i = 10; i >= 1; i--) rt.append(el('option', { value: String(i) }, '★ ' + i)); rt.value = String(it.rating || '');
+    const upd = () => { if (!it.path) { toast('Подождите: заметка ещё создаётся'); renderLibrary(); return; } it.status = st.value; it.rating = rt.value; if (it.status === 'готово' && !it.finished) it.finished = iso(new Date()); push({ type: 'sourceSet', path: it.path, status: it.status, rating: it.rating }); LS.set('c_lib', state.lib); renderLibrary(); };
+    st.addEventListener('change', upd); rt.addEventListener('change', upd);
+    box.append(el('div', { class: 'item' }, el('div', {}, el('b', {}, it.title), el('span', { class: 'muted' }, ` · ${it.kind}${it.author ? ' · ' + it.author : ''}`)), el('div', { class: 'row', style: 'margin-top:6px' }, st, rt)));
+  }
+  if (!list.length) box.append(el('p', { class: 'muted' }, 'Пока пусто.'));
 }
 function renderMore() {
   $('#app-key').value = dbx.key(); $('#vault-path').value = dbx.root();
@@ -384,9 +639,10 @@ function renderMore() {
 }
 
 // ===== Навигация и запуск =====
-const TITLES = { today: 'Сегодня', money: 'Деньги', habits: 'Привычки', more: 'Ещё' };
-function show(v) { for (const k of Object.keys(TITLES)) $('#v-' + k).classList.toggle('hidden', k !== v); document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); $('#title').textContent = TITLES[v]; if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); }
+const TITLES = { today: 'Сегодня', money: 'Финансы', sport: 'Спорт', library: 'Библиотека', more: 'Настройки' };
+function show(v) { for (const k of Object.keys(TITLES)) $('#v-' + k).classList.toggle('hidden', k !== v); document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); $('#title').textContent = TITLES[v]; if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); if (v === 'more') renderMore(); }
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => show(b.dataset.v)));
+$('#gear').addEventListener('click', () => show('more'));
 $('#app-key').addEventListener('change', (e) => LS.set('appKey', e.target.value.trim()));
 $('#vault-path').addEventListener('change', (e) => LS.set('vault', e.target.value.trim() || DEFAULT_VAULT));
 $('#connect').addEventListener('click', () => { LS.set('appKey', $('#app-key').value.trim()); dbx.connect(); });
@@ -396,17 +652,24 @@ $('#test').addEventListener('click', async () => { try { const f = await dbx.rea
 window.addEventListener('online', flush);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { flush(); refresh(); } });
 
+function renderAll() { renderToday(); renderHabitGrid(); renderFinance(); renderSport(); renderLibrary(); }
+let refreshing = false;
 async function refresh() {
-  if (!LS.get('tok', null)) return;
-  try { setStatus('↻'); await Promise.all([loadHabits(), loadFinance()]); renderToday(); renderFinance(); renderHabitGrid(); if (!queue.all().length) setStatus('✓'); }
-  catch (e) { setStatus(navigator.onLine ? '⚠ ' + e.message : 'офлайн'); }
+  if (!LS.get('tok', null) || refreshing) return; refreshing = true;
+  try {
+    setStatus('↻');
+    const jobs = [[loadHabits, () => { renderToday(); renderHabitGrid(); }], [loadSchedule, renderSchedule], [loadFinance, renderFinance], [loadSport, () => { renderSport(); renderTodaySport(); }], [loadLibrary, renderLibrary]];
+    const res = await Promise.allSettled(jobs.map(([load, draw]) => load().then(draw)));
+    const bad = res.find((r) => r.status === 'rejected');
+    if (bad) setStatus(navigator.onLine ? '⚠ ' + bad.reason.message : 'офлайн'); else if (!queue.all().length) setStatus('✓');
+  } finally { refreshing = false; }
 }
 (async function start() {
   const q = new URLSearchParams(location.search);
   if (q.get('code')) { try { await dbx.finish(q.get('code')); toast('Dropbox подключён'); } catch (e) { toast(e.message); } history.replaceState(null, '', location.pathname + '#today'); }
   else if (q.get('error')) { toast('Dropbox: ' + (q.get('error_description') || q.get('error'))); history.replaceState(null, '', location.pathname + '#more'); }
   show((location.hash.slice(1) in TITLES) ? location.hash.slice(1) : (LS.get('tok', null) ? 'today' : 'more'));
-  renderToday(); renderFinance(); renderHabitGrid(); renderMore();
+  renderSportForm(); renderLibForm(); renderAll(); renderMore();
   await flush(); await refresh();
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
