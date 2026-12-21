@@ -1,0 +1,72 @@
+'use strict';
+// ===== Финансы =====
+async function loadFinance() {
+  const b = await dbx.read(P.budget); const fm = b ? splitFM(b.text).fm : null; const ts = b ? tables(b.text) : [];
+  const acc = (ts.find((t) => /^сч[её]т/i.test(t.header[0])) || { rows: [] }).rows.map((r) => ({ name: r[0], cur: curOf(r[1]), start: num(r[2]) }));
+  const budgets = (ts.find((t) => /^бюджет/i.test(t.header[0])) || { rows: [] }).rows.map((r) => ({ name: r[0], cats: (r[1] || '').split(',').map((x) => x.trim()).filter(Boolean), limit: num(r[2]), cur: curOf(r[3]) }));
+  const rows = (await readFolder(P.ledger, {}, (text) => { const out = [];
+    for (const t of tables(text)) { if (!/^дата/i.test(t.header[0])) continue;
+      for (const r of t.rows) { const d = parseDate(r[0] || ''); if (!d || !num(r[3])) continue; out.push({ date: iso(d), account: r[1], income: /доход/i.test(r[2]), amount: num(r[3]), cur: curOf(r[4]), cat: r[5] || 'Другое', note: r[6] || '' }); } }
+    return out; })).flat();
+  for (const op of queue.all()) if (op.type === 'money') rows.push({ ...op });
+  state.fin = { rate: num(fmVal(fm, 'usd_rate')) || 12000, accounts: acc.length ? acc : [{ name: 'Наличные', cur: 'сум', start: 0 }], budgets,
+    cats: fmList(fm, 'categories').length ? fmList(fm, 'categories') : ['Еда', 'Транспорт', 'Дом', 'Другое'],
+    incomeCats: fmList(fm, 'income_categories').length ? fmList(fm, 'income_categories') : ['Зарплата', 'Бизнес', 'Другое'], rows };
+  LS.set('c_fin', state.fin);
+}
+function renderMoneyForm(box, quick) {
+  const f = state.fin || { accounts: [{ name: 'Наличные', cur: 'сум' }], cats: ['Еда', 'Транспорт', 'Другое'], incomeCats: ['Зарплата', 'Другое'] };
+  let income = false;
+  const amount = el('input', { type: 'number', inputmode: 'decimal', placeholder: 'Сумма', min: '0', step: 'any' });
+  const account = el('select'); f.accounts.forEach((a) => account.append(el('option', { value: a.name }, a.name)));
+  const cur = el('select'); ['сум', 'USD'].forEach((c) => cur.append(el('option', { value: c }, c)));
+  const syncCur = () => { const a = f.accounts.find((x) => x.name === account.value); if (a) cur.value = a.cur; }; account.addEventListener('change', syncCur); syncCur();
+  const cat = el('select'); const fillCats = () => { cat.replaceChildren(); (income ? f.incomeCats : f.cats).forEach((c) => cat.append(el('option', { value: c }, c))); }; fillCats();
+  const note = el('input', { placeholder: 'Комментарий' });
+  const date = el('input', { type: 'date', value: iso(new Date()) });
+  const bE = el('button', { class: 'on', type: 'button' }, 'Расход'), bI = el('button', { type: 'button' }, 'Доход');
+  const setKind = (v) => { income = v; bE.classList.toggle('on', !v); bI.classList.toggle('on', v); fillCats(); };
+  bE.addEventListener('click', () => setKind(false)); bI.addEventListener('click', () => setKind(true));
+  const save = el('button', { type: 'button', on: { click: () => {
+    const a = num(amount.value); if (!(a > 0)) { toast('Впишите сумму'); amount.focus(); return; }
+    const op = { type: 'money', date: date.value || iso(new Date()), account: account.value, income, amount: a, cur: cur.value, cat: cat.value, note: note.value };
+    push(op); if (state.fin) { state.fin.rows.unshift({ ...op }); LS.set('c_fin', state.fin); renderFinance(); }
+    amount.value = ''; note.value = ''; toast(`${income ? 'Доход' : 'Расход'} ${money(a, cur.value)} записан`);
+  } } }, 'Записать');
+  box.replaceChildren(el('div', { class: 'seg', style: 'margin-bottom:8px' }, bE, bI), el('div', { class: 'grid2' }, amount, cat), el('div', { class: 'grid2', style: 'margin-top:8px' }, account, cur));
+  if (!quick) box.append(el('div', { class: 'grid2', style: 'margin-top:8px' }, date, note)); else box.append(el('div', { style: 'margin-top:8px' }, note));
+  box.append(el('div', { style: 'margin-top:10px' }, save));
+}
+function renderFinance() {
+  renderMoneyForm($('#money-form'), false);
+  const f = state.fin; if (!f) { $('#balances').replaceChildren(noData()); return; }
+  const toSum = (a, c) => c === 'USD' ? a * f.rate : a; const ms = (v) => money(v, 'сум');
+  const bal = $('#balances'); bal.replaceChildren(); const t = el('table'); let total = 0;
+  for (const a of f.accounts) { const v = a.start + f.rows.filter((r) => String(r.account).toLowerCase() === a.name.toLowerCase()).reduce((s, r) => s + (r.income ? 1 : -1) * r.amount, 0); total += toSum(v, a.cur); t.append(el('tr', {}, el('td', {}, a.name), el('td', { class: 'n' }, money(v, a.cur)))); }
+  t.append(el('tr', {}, el('th', {}, 'Всего'), el('th', { class: 'n' }, ms(total)))); bal.append(t);
+  const now = new Date(); const ym = iso(now).slice(0, 7); $('#month-title').textContent = 'Этот месяц: ' + MONTHS_NOM[now.getMonth()];
+  const mrows = f.rows.filter((r) => r.date.startsWith(ym)); const sum = (rs, inc) => rs.filter((r) => r.income === inc).reduce((s, r) => s + toSum(r.amount, r.cur), 0);
+  const inc = sum(mrows, true), exp = sum(mrows, false);
+  // бюджеты
+  const bb = $('#budgets'); bb.replaceChildren();
+  for (const b of f.budgets) { const spent = mrows.filter((r) => !r.income && b.cats.includes(r.cat)).reduce((s, r) => s + toSum(r.amount, r.cur), 0); const lim = toSum(b.limit, b.cur); const pct = lim ? Math.min(100, spent / lim * 100) : 0;
+    bb.append(el('div', { style: 'margin:8px 0' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', {}, b.name), el('span', { class: lim && spent > lim ? 'exp' : 'muted' }, lim ? `${ms(spent)} из ${ms(lim)}` : `${ms(spent)} · лимит не задан`)), el('div', { class: 'bar' }, el('i', { style: `width:${pct.toFixed(1)}%;${lim && spent > lim ? 'background:var(--bad)' : ''}` })))); }
+  if (!f.budgets.length) bb.append(el('p', { class: 'muted' }, 'Бюджеты задаются в Obsidian: «Бюджет».'));
+  else if (!f.budgets.some((b) => b.limit > 0)) bb.append(el('p', { class: 'muted' }, 'Лимиты пока 0: впишите их в таблицу «Бюджеты на месяц» в заметке «Бюджет».'));
+  // месяц по категориям
+  const byCat = {}; for (const r of mrows) if (!r.income) byCat[r.cat] = (byCat[r.cat] || 0) + toSum(r.amount, r.cur);
+  const day = now.getDate(); const m = $('#month'); m.replaceChildren(el('p', {}, el('span', { class: 'inc' }, '+' + ms(inc)), '   ', el('span', { class: 'exp' }, '−' + ms(exp)), el('br'), el('span', { class: 'muted' }, `В среднем ${ms(exp / day)} в день · прогноз на месяц ${ms(exp / day * new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate())}`)));
+  const max = Math.max(1, ...Object.values(byCat));
+  for (const [c, v] of Object.entries(byCat).sort((a, b) => b[1] - a[1])) m.append(el('div', { style: 'margin:6px 0' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', {}, c), el('span', { class: 'muted' }, `${ms(v)} · ${Math.round(v / exp * 100)}%`)), el('div', { class: 'bar' }, el('i', { style: `width:${(v / max * 100).toFixed(1)}%` }))));
+  if (!mrows.length) m.append(el('p', { class: 'muted' }, 'В этом месяце операций пока нет.'));
+  // анализ 6 месяцев
+  const months = []; for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push(iso(d).slice(0, 7)); }
+  const mi = months.map((k) => sum(f.rows.filter((r) => r.date.startsWith(k)), true)), me = months.map((k) => sum(f.rows.filter((r) => r.date.startsWith(k)), false));
+  const lbl = months.map((k) => MONTHS_NOM[+k.slice(5) - 1].slice(0, 3)); const short = (v) => v >= 1e6 ? (v / 1e6).toFixed(1) + 'м' : v >= 1e3 ? Math.round(v / 1e3) + 'к' : String(Math.round(v));
+  const prev = me[4]; const an = $('#analysis');
+  an.replaceChildren(el('div', { class: 'muted' }, 'Расходы'), cols(me, lbl, 'e', short), el('div', { class: 'muted', style: 'margin-top:8px' }, 'Доходы'), cols(mi, lbl, '', short),
+    el('p', { class: 'muted' }, prev ? `Расходы к прошлому месяцу: ${exp >= prev ? '+' : '−'}${Math.abs(Math.round((exp - prev) / prev * 100))}% (пока прошло ${day} дн.)` : 'Сравнение появится, когда накопятся данные за прошлый месяц.'));
+  const rec = $('#recent'); const rt = el('table');
+  for (const r of [...f.rows].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15)) rt.append(el('tr', {}, el('td', { class: 'muted' }, r.date.slice(8) + '.' + r.date.slice(5, 7)), el('td', {}, r.cat + (r.note ? ' · ' + r.note : '')), el('td', { class: 'n ' + (r.income ? 'inc' : 'exp') }, (r.income ? '+' : '−') + money(r.amount, r.cur))));
+  rec.replaceChildren(f.rows.length ? rt : el('p', { class: 'muted' }, 'Операций пока нет.'));
+}
