@@ -223,6 +223,30 @@ function toggleTask(text, task, done) {
   for (let i = b[0] + 1; i < b[1]; i++) { const m = /^(\s*-\s)\[( |x|X)\](\s+)(.+)$/.exec(lines[i]); if (m && m[4].trim() === task) { lines[i] = m[1] + '[' + (done ? 'x' : ' ') + ']' + m[3] + m[4]; break; } }
   return lines.join('\n');
 }
+// Заменить строки таблицы (по первому столбцу заголовка), при нужде — внутри раздела «## …»
+function setTable(text, header, rows, section) {
+  const lines = text.split('\n'); const body = rows.map((r) => '| ' + r.map((x) => String(x ?? '').replace(/\|/g, '/').trim()).join(' | ') + ' |');
+  const secRe = section ? new RegExp('^#{1,6}\\s+' + section) : null;
+  const b = secRe ? sectionBounds(lines, secRe) : [-1, lines.length];
+  const block = ['| ' + header.join(' | ') + ' |', '|' + header.map(() => ' --- ').join('|') + '|', ...body];
+  if (!b) return text.replace(/\s*$/, '') + '\n\n## ' + section + '\n' + block.join('\n') + '\n';
+  let h = -1; for (let i = b[0] + 1; i < b[1]; i++) if (/^\s*\|/.test(lines[i]) && cells(lines[i])[0].toLowerCase() === header[0].toLowerCase()) { h = i; break; }
+  if (h < 0) { let k = b[1]; while (k > b[0] + 1 && !lines[k - 1].trim()) k--; lines.splice(k, 0, '', ...block, ''); return lines.join('\n'); }
+  let e = h + 2; while (e < lines.length && /^\s*\|/.test(lines[e])) e++;
+  lines.splice(h + 2, e - h - 2, ...body); return lines.join('\n');
+}
+// Настройки с сайта: {type:'set', path, fm:{ключ: значение}, lists:{ключ: [..]}, tables:[{header, rows, section}]}
+const settingsEdit = (op) => (t) => {
+  for (const [k, v] of Object.entries(op.fm || {})) t = setFmScalar(t, k, v);
+  for (const [k, v] of Object.entries(op.lists || {})) t = setFmList(t, k, v);
+  for (const x of op.tables || []) t = setTable(t, x.header, x.rows, x.section);
+  return t;
+};
+// Прочитать заметку настроек с учётом ещё не отправленных правок
+async function readNote(path) {
+  const f = await dbx.read(path); const ops = queue.all().filter((o) => o.type === 'set' && o.path === path);
+  if (!ops.length) return f; const text = ops.reduce((t, o) => settingsEdit(o)(t), f ? f.text : ''); return { text, rev: f && f.rev };
+}
 const cleanName = (s) => String(s).replace(/[\\/:*?"<>|#^\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
 const dayEdit = (op) => op.type === 'task' ? (t) => sectionAppend(t, TASKS_RE, '### 2. Задачи дня', '- [ ] ' + op.text)
   : op.type === 'taskToggle' ? (t) => toggleTask(t, op.text, op.done)
@@ -272,6 +296,8 @@ async function apply(op) {
     const base = `${P.sources}/${KINDS[op.kind]}/${cleanName(op.title)}`;
     for (let i = 1; i < 20; i++) { if (await dbx.write(`${base}${i === 1 ? '' : ' ' + i}.md`, sourceNote(op))) return; }
     throw new Error('Не удалось создать заметку');
+  } else if (op.type === 'set') {
+    await dbx.modify(op.path, settingsEdit(op), async () => '');
   } else if (op.type === 'sourceSet') {
     await dbx.modify(op.path, (t) => { let x = setFmScalar(t, 'status', op.status); if (op.rating !== undefined) x = setFmScalar(x, 'rating', op.rating);
       if (op.status === 'готово' && !fmVal(splitFM(x).fm, 'finished')) x = setFmScalar(x, 'finished', iso(new Date()));

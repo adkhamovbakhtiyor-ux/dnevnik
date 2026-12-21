@@ -7,5 +7,6 @@
   - `index.html` — разметка, `style.css` — оформление, `sw.js` — офлайн-кэш;
   - `js/core.js` — пути хранилища, Dropbox, разбор markdown, очередь отправки;
   - `js/today.js`, `js/money.js`, `js/sport.js`, `js/library.js` — по файлу на раздел;
-  - `js/main.js` — настройки, навигация, запуск.
+  - `js/settings.js` — настройки (привычки, распорядок, бюджеты и категории, цели спорта), пишутся в те же заметки Obsidian;
+  - `js/main.js` — навигация, запуск.
 - `KAK-VYLOZHIT-SAIT.md` — как выложить и подключить Dropbox.

@@ -19,9 +19,9 @@
   <div class="row" style="justify-content:space-between"><h1 id="title">Сегодня</h1><span class="row"><span id="status" class="muted"></span><button class="ghost icon" id="gear" title="Настройки">⚙️</button></span></div>
 
   <section id="v-today">
-    <div class="card"><div class="row" style="justify-content:space-between"><h2 id="today-date"></h2><span class="muted" id="habit-count"></span></div><div id="habits"></div></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2 id="today-date"></h2><span class="row"><span class="muted" id="habit-count"></span><button class="ghost icon" data-edit="set-habits" title="Изменить привычки">✏️</button></span></div><div id="habits"></div></div>
     <div class="card"><h2>✅ Задачи дня</h2><div id="tasks"></div></div>
-    <div class="card"><h2>⏰ Расписание</h2><div id="schedule" class="muted">Загрузка…</div></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2>⏰ Расписание</h2><button class="ghost icon" data-edit="set-sched" title="Изменить">✏️</button></div><div id="schedule" class="muted">Загрузка…</div></div>
     <div class="card"><h2>🏃 Спорт сегодня</h2><div id="today-sport"></div></div>
     <div class="card"><h2>📝 Заметки дня</h2><div id="notes"></div></div>
     <div class="card"><h2>Привычки за 14 дней</h2><div id="habit-grid" class="muted">Загрузка…</div></div>
@@ -30,7 +30,7 @@
   <section id="v-money" class="hidden">
     <div class="card"><h2>Новая операция</h2><div id="money-form"></div></div>
     <div class="card"><h2>Счета</h2><div id="balances" class="muted">Загрузка…</div></div>
-    <div class="card"><h2>Бюджеты</h2><div id="budgets"></div></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2>Бюджеты</h2><button class="ghost icon" data-edit="set-budgets" title="Изменить">✏️</button></div><div id="budgets"></div></div>
     <div class="card"><h2 id="month-title">Этот месяц</h2><div id="month"></div></div>
     <div class="card"><h2>Анализ: 6 месяцев</h2><div id="analysis"></div></div>
     <div class="card"><h2>Последние операции</h2><div id="recent"></div></div>
@@ -38,7 +38,7 @@
 
   <section id="v-sport" class="hidden">
     <div class="card"><h2>Новая тренировка</h2><div id="sport-form"></div></div>
-    <div class="card"><h2>Цели недели</h2><div id="sport-goals" class="muted">Загрузка…</div></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2>Цели недели</h2><button class="ghost icon" data-edit="set-sport" title="Изменить">✏️</button></div><div id="sport-goals" class="muted">Загрузка…</div></div>
     <div class="card"><h2>Рост: 8 недель</h2><div id="sport-growth"></div></div>
     <div class="card"><h2>Тренировки</h2><div id="sport-list"></div></div>
   </section>
@@ -49,6 +49,8 @@
   </section>
 
   <section id="v-more" class="hidden">
+    <p class="muted">Всё, что вы меняете здесь, записывается в те же заметки Obsidian, а правки из Obsidian появляются здесь.</p>
+    <div id="settings"></div>
     <div class="card">
       <h2>Obsidian (через Dropbox)</h2>
       <p class="muted">Сайт пишет прямо в файлы хранилища в Dropbox. Remotely Save забирает их в Obsidian при следующей синхронизации (у вас каждую минуту).</p>
@@ -75,6 +77,7 @@
 <script src="js/money.js" defer></script>
 <script src="js/sport.js" defer></script>
 <script src="js/library.js" defer></script>
+<script src="js/settings.js" defer></script>
 <script src="js/main.js" defer></script>
 </body>
 </html>

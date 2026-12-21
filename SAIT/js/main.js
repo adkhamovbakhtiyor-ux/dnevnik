@@ -3,7 +3,7 @@
 function renderMore() {
   $('#app-key').value = dbx.key(); $('#vault-path').value = dbx.root();
   $('#dbx-state').textContent = LS.get('tok', null) ? '✓ Dropbox подключён.' : 'Dropbox не подключён.';
-  showQueue();
+  showQueue(); renderSettings();
 }
 
 // ===== Навигация и запуск =====

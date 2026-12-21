@@ -44,3 +44,7 @@ button.icon{padding:6px 10px;font-size:16px}
 .cols i{display:block;width:100%;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px}.cols i.e{background:var(--bad)}
 .item{padding:10px 0;border-bottom:1px solid var(--line)}
 .stars{color:#d79a1f}
+details.card>summary{cursor:pointer;font-size:16px;list-style-position:inside}
+details.card[open]>summary{margin-bottom:4px}
+#settings label{display:block;margin:8px 0 4px}
+#settings .row input,#settings .row select{min-width:0}

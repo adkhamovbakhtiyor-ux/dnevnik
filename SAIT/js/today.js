@@ -1,7 +1,7 @@
 'use strict';
 // ===== Сегодня =====
 async function loadHabits() {
-  const hub = await dbx.read(P.hub); if (hub) { state.habits = fmList(splitFM(hub.text).fm, 'habits'); LS.set('c_habits', state.habits); }
+  const hub = await readNote(P.hub); if (hub) { state.habits = fmList(splitFM(hub.text).fm, 'habits'); LS.set('c_habits', state.habits); }
   const days = last(14); const byPath = new Map(days.map((d) => [`${P.daily}/${dmy(d)}.md`, iso(d)])); const today = iso(new Date());
   const notes = await readFolder(P.daily, { only: (p) => byPath.has(p) }, (text, p) => ({ day: byPath.get(p), done: fmList(splitFM(text).fm, 'habits_done'), text }));
   for (const d of days) state.done[iso(d)] = [];
@@ -13,7 +13,7 @@ async function loadHabits() {
   LS.set('c_done', state.done); LS.set('c_day', state.dayText);
 }
 async function loadSchedule() {
-  const f = await dbx.read(P.schedule); if (!f) return;
+  const f = await readNote(P.schedule); if (!f) return;
   const { fm, body } = splitFM(f.text); const part = (name) => { const m = body.split(/^## /m).find((x) => x.startsWith(name)); const t = m ? tables(m)[0] : null; return t ? t.rows.map((r) => ({ name: r[1], start: r[2], end: r[3] })).filter((r) => /\d/.test(r.start)) : []; };
   state.sched = { weekend: fmList(fm, 'weekend'), work: part('Будни'), rest: part('Выходные') }; LS.set('c_sched', state.sched);
 }
@@ -49,7 +49,7 @@ function renderSchedule() {
   let i0 = rows.findIndex((r) => !r.classList.contains('past')); if (i0 < 0) i0 = rows.length; const from = Math.max(0, i0 - 1);
   const short = rows.slice(from, from + 6); box.replaceChildren(...(schedAll ? rows : short));
   if (rows.length > short.length) box.append(el('button', { class: 'ghost', type: 'button', style: 'margin-top:8px', on: { click: () => { schedAll = !schedAll; renderSchedule(); } } }, schedAll ? 'Свернуть' : 'Весь день'));
-  if (!list.length) box.replaceChildren(el('p', { class: 'muted' }, 'Расписание задаётся в Obsidian: «Распорядок».'));
+  if (!list.length) box.replaceChildren(el('p', { class: 'muted' }, 'Расписания пока нет: добавьте его кнопкой ✏️ выше.'));
 }
 function renderTodaySport() {
   const box = $('#today-sport'); const today = iso(new Date()); const t = (state.sport?.list || []).filter((x) => x.day === today);
