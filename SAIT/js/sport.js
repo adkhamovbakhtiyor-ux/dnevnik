@@ -31,7 +31,7 @@ function renderSport() {
   const wk = iso(monday(new Date())); const thisWeek = s.list.filter((x) => x.day >= wk);
   const run = thisWeek.filter((x) => x.sport === 'бег').reduce((a, x) => a + x.km, 0), swim = thisWeek.filter((x) => x.sport === 'плавание').reduce((a, x) => a + x.m, 0), gym = thisWeek.filter((x) => x.sport === 'зал').length;
   const goal = (name, v, g, unit) => el('div', { style: 'margin:8px 0' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', {}, name), el('span', { class: 'muted' }, `${Math.round(v * 10) / 10}${g ? ' из ' + g : ''} ${unit}`)), el('div', { class: 'bar' }, el('i', { style: `width:${g ? Math.min(100, v / g * 100) : 0}%;background:var(--acc2)` })));
-  $('#sport-goals').replaceChildren(goal('🏃 Бег', run, s.goals.run, 'км'), goal('🏊 Плавание', swim, s.goals.swim, 'м'), goal('🏋️ Зал', gym, s.goals.gym, 'раз'), el('p', { class: 'muted' }, 'Цели меняются кнопкой ✏️ выше или в Obsidian (заметка «Спорт»).'));
+  $('#sport-goals').replaceChildren(goal('🏃 Бег', run, s.goals.run, 'км'), goal('🏊 Плавание', swim, s.goals.swim, 'м'), goal('🏋️ Зал', gym, s.goals.gym, 'раз'), el('p', { class: 'muted' }, 'Цели меняются в разделе «Настройки» или в Obsidian (заметка «Спорт»).'));
   const weeks = []; for (let i = 7; i >= 0; i--) { const d = monday(new Date()); d.setDate(d.getDate() - 7 * i); weeks.push(iso(d)); }
   const inWeek = (x, w, j) => x.day >= w && (j === 7 || x.day < weeks[j + 1]); const lbl = weeks.map((w) => w.slice(8) + '.' + w.slice(5, 7));
   const series = (fn) => weeks.map((w, j) => s.list.filter((x) => inWeek(x, w, j)).reduce((a, x) => a + fn(x), 0));

@@ -10,7 +10,6 @@ function renderMore() {
 const TITLES = { today: 'Сегодня', money: 'Финансы', sport: 'Спорт', library: 'Библиотека', more: 'Настройки' };
 function show(v) { for (const k of Object.keys(TITLES)) $('#v-' + k).classList.toggle('hidden', k !== v); document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); $('#title').textContent = TITLES[v]; if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); if (v === 'more') renderMore(); }
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => show(b.dataset.v)));
-$('#gear').addEventListener('click', () => show('more'));
 $('#app-key').addEventListener('change', (e) => LS.set('appKey', e.target.value.trim()));
 $('#vault-path').addEventListener('change', (e) => LS.set('vault', e.target.value.trim() || DEFAULT_VAULT));
 $('#connect').addEventListener('click', () => { LS.set('appKey', $('#app-key').value.trim()); dbx.connect(); });

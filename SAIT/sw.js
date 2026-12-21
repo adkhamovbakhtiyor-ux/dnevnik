@@ -1,5 +1,5 @@
 // Офлайн: страница берётся из сети, а без интернета — из кэша
-const C = 'dnevnik-v4';
+const C = 'dnevnik-v5';
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(['./', 'index.html', 'style.css', 'js/core.js', 'js/today.js', 'js/money.js', 'js/sport.js', 'js/library.js', 'js/settings.js', 'js/main.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png']))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

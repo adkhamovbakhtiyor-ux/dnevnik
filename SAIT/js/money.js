@@ -51,8 +51,8 @@ function renderFinance() {
   const bb = $('#budgets'); bb.replaceChildren();
   for (const b of f.budgets) { const spent = mrows.filter((r) => !r.income && b.cats.includes(r.cat)).reduce((s, r) => s + toSum(r.amount, r.cur), 0); const lim = toSum(b.limit, b.cur); const pct = lim ? Math.min(100, spent / lim * 100) : 0;
     bb.append(el('div', { style: 'margin:8px 0' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', {}, b.name), el('span', { class: lim && spent > lim ? 'exp' : 'muted' }, lim ? `${ms(spent)} из ${ms(lim)}` : `${ms(spent)} · лимит не задан`)), el('div', { class: 'bar' }, el('i', { style: `width:${pct.toFixed(1)}%;${lim && spent > lim ? 'background:var(--bad)' : ''}` })))); }
-  if (!f.budgets.length) bb.append(el('p', { class: 'muted' }, 'Бюджетов пока нет: добавьте их в ⚙️ или в Obsidian («Бюджет»).'));
-  else if (!f.budgets.some((b) => b.limit > 0)) bb.append(el('p', { class: 'muted' }, 'Лимиты пока 0: впишите их кнопкой ✏️ выше или в Obsidian («Бюджет»).'));
+  if (!f.budgets.length) bb.append(el('p', { class: 'muted' }, 'Бюджетов пока нет: добавьте их в разделе «Настройки» или в Obsidian («Бюджет»).'));
+  else if (!f.budgets.some((b) => b.limit > 0)) bb.append(el('p', { class: 'muted' }, 'Лимиты пока 0: впишите их в разделе «Настройки» или в Obsidian («Бюджет»).'));
   // месяц по категориям
   const byCat = {}; for (const r of mrows) if (!r.income) byCat[r.cat] = (byCat[r.cat] || 0) + toSum(r.amount, r.cur);
   const day = now.getDate(); const m = $('#month'); m.replaceChildren(el('p', {}, el('span', { class: 'inc' }, '+' + ms(inc)), '   ', el('span', { class: 'exp' }, '−' + ms(exp)), el('br'), el('span', { class: 'muted' }, `В среднем ${ms(exp / day)} в день · прогноз на месяц ${ms(exp / day * new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate())}`)));

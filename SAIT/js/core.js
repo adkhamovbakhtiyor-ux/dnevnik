@@ -1,7 +1,7 @@
 'use strict';
 // Общее: настройки, даты, Dropbox, разбор markdown, очередь отправки
 // ===== Настройки хранилища: совпадают с вашим Obsidian =====
-const DEFAULT_APP_KEY = 'udch2zsvj68y5s6';                                  // ключ Dropbox-приложения (можно поменять в ⚙️)
+const DEFAULT_APP_KEY = 'udch2zsvj68y5s6';                                  // ключ Dropbox-приложения (можно поменять в «Настройках»)
 const DEFAULT_VAULT = '/Приложения/remotely-save/Bakhtiyor Adkhamov'; // где Remotely Save хранит хранилище в Dropbox
 const P = {
   daily: '01 Ежедневные заметки',
@@ -329,7 +329,7 @@ const pendingFor = (date, text) => queue.all().filter((o) => o.date === date && 
 // ===== Помощники интерфейса =====
 const last = (n) => { const a = []; const t = new Date(); t.setHours(12, 0, 0, 0); for (let i = n - 1; i >= 0; i--) { const d = new Date(t); d.setDate(t.getDate() - i); a.push(d); } return a; };
 const monday = (d) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
-const noData = () => el('p', { class: 'muted' }, LS.get('tok', null) ? 'Загрузка…' : 'Подключите Dropbox: ⚙️ вверху.');
+const noData = () => el('p', { class: 'muted' }, LS.get('tok', null) ? 'Загрузка…' : 'Подключите Dropbox в разделе «Настройки».');
 function inputRow(ph, onAdd) {
   const i = el('input', { placeholder: ph }); const go = () => { const v = i.value.trim(); if (!v) return; onAdd(v.replace(/\n/g, ' ')); i.value = ''; };
   i.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });

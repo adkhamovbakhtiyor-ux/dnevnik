@@ -89,8 +89,3 @@ function renderSettings() {
 
   for (const id of open) { const d = document.getElementById(id); if (d) d.open = true; }
 }
-// Кнопки ✏️ в разделах открывают нужную настройку
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-edit]'); if (!b) return;
-  show('more'); const d = document.getElementById(b.dataset.edit); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-});

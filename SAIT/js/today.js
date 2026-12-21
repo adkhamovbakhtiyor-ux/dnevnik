@@ -49,7 +49,7 @@ function renderSchedule() {
   let i0 = rows.findIndex((r) => !r.classList.contains('past')); if (i0 < 0) i0 = rows.length; const from = Math.max(0, i0 - 1);
   const short = rows.slice(from, from + 6); box.replaceChildren(...(schedAll ? rows : short));
   if (rows.length > short.length) box.append(el('button', { class: 'ghost', type: 'button', style: 'margin-top:8px', on: { click: () => { schedAll = !schedAll; renderSchedule(); } } }, schedAll ? 'Свернуть' : 'Весь день'));
-  if (!list.length) box.replaceChildren(el('p', { class: 'muted' }, 'Расписания пока нет: добавьте его кнопкой ✏️ выше.'));
+  if (!list.length) box.replaceChildren(el('p', { class: 'muted' }, 'Расписания пока нет: добавьте его в разделе «Настройки».'));
 }
 function renderTodaySport() {
   const box = $('#today-sport'); const today = iso(new Date()); const t = (state.sport?.list || []).filter((x) => x.day === today);
