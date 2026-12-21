@@ -9,7 +9,8 @@ async function loadFinance() {
       for (const r of t.rows) { const d = parseDate(r[0] || ''); if (!d || !num(r[3])) continue; out.push({ date: iso(d), account: r[1], income: /доход/i.test(r[2]), amount: num(r[3]), cur: curOf(r[4]), cat: r[5] || 'Другое', note: r[6] || '' }); } }
     return out; })).flat();
   for (const op of queue.all()) if (op.type === 'money') rows.push({ ...op });
-  state.fin = { rate: num(fmVal(fm, 'usd_rate')) || 12000, accounts: acc.length ? acc : [{ name: 'Наличные', cur: 'сум', start: 0 }], budgets,
+  state.fin = { rate: num(fmVal(fm, 'usd_rate')) || 12000, round: num(fmVal(fm, 'round_step')) || 1,
+    fund: { goal: num(fmVal(fm, 'fund_goal')), now: num(fmVal(fm, 'fund_now')), cur: curOf(fmVal(fm, 'fund_currency') || 'сум'), percent: num(fmVal(fm, 'fund_percent')) }, accounts: acc.length ? acc : [{ name: 'Наличные', cur: 'сум', start: 0 }], budgets,
     cats: fmList(fm, 'categories').length ? fmList(fm, 'categories') : ['Еда', 'Транспорт', 'Дом', 'Другое'],
     incomeCats: fmList(fm, 'income_categories').length ? fmList(fm, 'income_categories') : ['Зарплата', 'Бизнес', 'Другое'], rows };
   LS.set('c_fin', state.fin);
@@ -40,9 +41,9 @@ function renderMoneyForm(box, quick) {
 function renderFinance() {
   renderMoneyForm($('#money-form'), false);
   const f = state.fin; if (!f) { $('#balances').replaceChildren(noData()); return; }
-  const toSum = (a, c) => c === 'USD' ? a * f.rate : a; const ms = (v) => money(v, 'сум');
+  const toSum = (a, c) => c === 'USD' ? a * f.rate : a; const ms = (v) => money(roundTo(v, f), 'сум'); const mr = (v, c) => money(roundTo(v, f, c), c);
   const bal = $('#balances'); bal.replaceChildren(); const t = el('table'); let total = 0;
-  for (const a of f.accounts) { const v = a.start + f.rows.filter((r) => String(r.account).toLowerCase() === a.name.toLowerCase()).reduce((s, r) => s + (r.income ? 1 : -1) * r.amount, 0); total += toSum(v, a.cur); t.append(el('tr', {}, el('td', {}, a.name), el('td', { class: 'n' }, money(v, a.cur)))); }
+  for (const a of f.accounts) { const v = a.start + f.rows.filter((r) => String(r.account).toLowerCase() === a.name.toLowerCase()).reduce((s, r) => s + (r.income ? 1 : -1) * r.amount, 0); total += toSum(v, a.cur); t.append(el('tr', {}, el('td', {}, a.name), el('td', { class: 'n' }, mr(v, a.cur)))); }
   t.append(el('tr', {}, el('th', {}, 'Всего'), el('th', { class: 'n' }, ms(total)))); bal.append(t);
   const now = new Date(); const ym = iso(now).slice(0, 7); $('#month-title').textContent = 'Этот месяц: ' + MONTHS_NOM[now.getMonth()];
   const mrows = f.rows.filter((r) => r.date.startsWith(ym)); const sum = (rs, inc) => rs.filter((r) => r.income === inc).reduce((s, r) => s + toSum(r.amount, r.cur), 0);
@@ -66,6 +67,12 @@ function renderFinance() {
   const prev = me[4]; const an = $('#analysis');
   an.replaceChildren(el('div', { class: 'muted' }, 'Расходы'), cols(me, lbl, 'e', short), el('div', { class: 'muted', style: 'margin-top:8px' }, 'Доходы'), cols(mi, lbl, '', short),
     el('p', { class: 'muted' }, prev ? `Расходы к прошлому месяцу: ${exp >= prev ? '+' : '−'}${Math.abs(Math.round((exp - prev) / prev * 100))}% (пока прошло ${day} дн.)` : 'Сравнение появится, когда накопятся данные за прошлый месяц.'));
+  // фонд
+  const fd = f.fund || {}; const fb = $('#fund'); fb.replaceChildren();
+  if (fd.goal) fb.append(el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', {}, 'Накоплено'), el('span', { class: 'muted' }, `${mr(fd.now, fd.cur)} из ${mr(fd.goal, fd.cur)}`)), el('div', { class: 'bar' }, el('i', { style: `width:${Math.min(100, fd.now / fd.goal * 100).toFixed(1)}%;background:var(--acc2)` })));
+  if (fd.percent) fb.append(el('p', {}, `В фонд ${fd.percent}% от дохода за месяц: `, el('b', {}, ms(inc * fd.percent / 100))));
+  if (!fd.goal && !fd.percent) fb.append(el('p', { class: 'muted' }, 'Цель фонда и процент от дохода задаются в «Настройках».'));
+  else if (f.round > 1) fb.append(el('p', { class: 'muted' }, `Суммы округлены до ${f.round.toLocaleString('ru-RU')} сум.`));
   const rec = $('#recent'); const rt = el('table');
   for (const r of [...f.rows].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15)) rt.append(el('tr', {}, el('td', { class: 'muted' }, r.date.slice(8) + '.' + r.date.slice(5, 7)), el('td', {}, r.cat + (r.note ? ' · ' + r.note : '')), el('td', { class: 'n ' + (r.income ? 'inc' : 'exp') }, (r.income ? '+' : '−') + money(r.amount, r.cur))));
   rec.replaceChildren(f.rows.length ? rt : el('p', { class: 'muted' }, 'Операций пока нет.'));

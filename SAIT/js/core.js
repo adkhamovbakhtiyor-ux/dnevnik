@@ -161,6 +161,8 @@ function tables(text) {
 }
 const num = (s) => { const n = Number(String(s ?? '').replace(/[\s\u00a0]/g, '').replace(',', '.')); return isFinite(n) ? n : 0; };
 const curOf = (s) => /usd|\$|долл/i.test(String(s)) ? 'USD' : 'сум';
+// Округление расчётных сумм (шаг round_step из «Бюджет»); доллары до целых, если шаг больше 1
+const roundTo = (n, f, cur = 'сум') => { const st = f && f.round > 1 ? (cur === 'USD' ? 1 : f.round) : 0; return st ? Math.round(n / st) * st : n; };
 const money = (n, cur) => cur === 'USD' ? '$' + (Math.round(n * 100) / 100).toLocaleString('ru-RU') : Math.round(n).toLocaleString('ru-RU') + ' сум';
 
 // ===== Шаблоны заметок =====

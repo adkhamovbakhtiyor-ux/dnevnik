@@ -63,16 +63,22 @@ function renderSettings() {
   // Финансы → «Бюджет»: курс, бюджеты, категории
   const f = state.fin || { rate: 12000, budgets: [], cats: [], incomeCats: [] };
   const rate = el('input', { type: 'number', value: String(f.rate || '') });
+  const fd = f.fund || {}; const ROUNDS = [['1', 'без округления'], ['100', 'до 100 сум'], ['500', 'до 500 сум'], ['1000', 'до 1 000 сум'], ['10000', 'до 10 000 сум']];
+  const round = el('select'); ROUNDS.forEach(([v, l]) => round.append(el('option', { value: v }, l))); round.value = String(f.round || 1); if (!round.value) { round.append(el('option', { value: String(f.round) }, 'до ' + f.round)); round.value = String(f.round); }
+  const fGoal = el('input', { type: 'number', value: String(fd.goal || ''), placeholder: 'Цель' }), fNow = el('input', { type: 'number', value: String(fd.now || ''), placeholder: 'Уже есть' });
+  const fCur = el('select'); ['сум', 'USD'].forEach((c) => fCur.append(el('option', { value: c }, c))); fCur.value = fd.cur || 'сум';
+  const fPct = el('input', { type: 'number', step: 'any', value: String(fd.percent || ''), placeholder: '% от дохода' });
   const bud = rowsEditor(f.budgets.map((b) => [b.name, b.cats.join(', '), b.limit ? String(b.limit) : '', b.cur]), [{ ph: 'Бюджет', full: true }, { ph: 'Категории через запятую', full: true }, { ph: 'Лимит', type: 'number', width: '140px' }, { options: ['сум', 'USD'], width: '90px' }], 'бюджет');
   const cats = rowsEditor(f.cats.map((c) => [c]), [{ ph: 'Категория расходов' }], 'категория');
   const icats = rowsEditor(f.incomeCats.map((c) => [c]), [{ ph: 'Категория доходов' }], 'категория');
-  box.append(settingCard('set-budgets', '💰 Бюджеты и категории', 'Заметка «Бюджет»: курс usd_rate, таблица «Бюджеты на месяц», списки категорий.',
-    el('label', {}, 'Курс: сум за 1 $'), rate, el('b', { style: 'display:block;margin-top:12px' }, 'Бюджеты на месяц'), bud,
+  box.append(settingCard('set-budgets', '💰 Финансы: курс, округление, фонд, бюджеты', 'Заметка «Бюджет»: свойства вверху, таблица «Бюджеты на месяц», списки категорий.',
+    el('label', {}, 'Курс: сум за 1 $'), rate, el('label', {}, 'Округлять расчётные суммы (фонд, итоги, прогнозы)'), round,
+    el('b', { style: 'display:block;margin-top:12px' }, 'Фонд'), el('div', { class: 'grid2' }, fGoal, fNow), el('div', { class: 'grid2', style: 'margin-top:8px' }, fCur, fPct), el('b', { style: 'display:block;margin-top:12px' }, 'Бюджеты на месяц'), bud,
     el('b', { style: 'display:block;margin-top:12px' }, 'Категории расходов'), cats, el('b', { style: 'display:block;margin-top:12px' }, 'Категории доходов'), icats,
     saveBtn(() => {
-      const b = bud.values(); const c = cats.values().map((v) => v[0]); const ic = icats.values().map((v) => v[0]); const r = num(rate.value) || 12000;
-      if (state.fin) { Object.assign(state.fin, { rate: r, cats: c, incomeCats: ic, budgets: b.map((v) => ({ name: v[0], cats: v[1].split(',').map((x) => x.trim()).filter(Boolean), limit: num(v[2]), cur: curOf(v[3]) })) }); LS.set('c_fin', state.fin); }
-      saveSettings({ path: P.budget, fm: { usd_rate: r }, lists: { categories: c, income_categories: ic }, tables: [{ header: ['Бюджет', 'Категории', 'Лимит в месяц', 'Валюта'], rows: b.map((v) => [v[0], v[1], num(v[2]), v[3]]) }] }, 'Бюджеты:');
+      const b = bud.values(); const c = cats.values().map((v) => v[0]); const ic = icats.values().map((v) => v[0]); const r = num(rate.value) || 12000; const rs = num(round.value) || 1; const fund = { goal: num(fGoal.value), now: num(fNow.value), cur: fCur.value, percent: num(fPct.value) };
+      if (state.fin) { Object.assign(state.fin, { rate: r, round: rs, fund, cats: c, incomeCats: ic, budgets: b.map((v) => ({ name: v[0], cats: v[1].split(',').map((x) => x.trim()).filter(Boolean), limit: num(v[2]), cur: curOf(v[3]) })) }); LS.set('c_fin', state.fin); }
+      saveSettings({ path: P.budget, fm: { usd_rate: r, round_step: rs, fund_goal: fund.goal, fund_now: fund.now, fund_currency: fund.cur, fund_percent: fund.percent }, lists: { categories: c, income_categories: ic }, tables: [{ header: ['Бюджет', 'Категории', 'Лимит в месяц', 'Валюта'], rows: b.map((v) => [v[0], v[1], num(v[2]), v[3]]) }] }, 'Бюджеты:');
       renderMoneyForm($('#money-form'), false);
     })));
 
