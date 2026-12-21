@@ -29,6 +29,7 @@ async function refresh() {
     const res = await Promise.allSettled(jobs.map(([load, draw]) => load().then(draw)));
     const bad = res.find((r) => r.status === 'rejected');
     if (bad) setStatus(navigator.onLine ? '⚠ ' + bad.reason.message : 'офлайн'); else if (!queue.all().length) setStatus('✓');
+    if (!document.querySelector('#settings details[open]')) renderSettings(); // свежие данные, если вы сейчас ничего не правите
   } finally { refreshing = false; }
 }
 (async function start() {
