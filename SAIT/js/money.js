@@ -18,7 +18,7 @@ async function loadFinance() {
 function renderMoneyForm(box, quick) {
   const f = state.fin || { accounts: [{ name: 'Наличные', cur: 'сум' }], cats: ['Еда', 'Транспорт', 'Другое'], incomeCats: ['Зарплата', 'Другое'] };
   let income = false;
-  const amount = el('input', { type: 'number', inputmode: 'decimal', placeholder: 'Сумма', min: '0', step: 'any' });
+  const amount = el('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Сумма, например 3 000 000' });
   const account = el('select'); f.accounts.forEach((a) => account.append(el('option', { value: a.name }, a.name)));
   const cur = el('select'); ['сум', 'USD'].forEach((c) => cur.append(el('option', { value: c }, c)));
   const syncCur = () => { const a = f.accounts.find((x) => x.name === account.value); if (a) cur.value = a.cur; }; account.addEventListener('change', syncCur); syncCur();
@@ -29,7 +29,7 @@ function renderMoneyForm(box, quick) {
   const setKind = (v) => { income = v; bE.classList.toggle('on', !v); bI.classList.toggle('on', v); fillCats(); };
   bE.addEventListener('click', () => setKind(false)); bI.addEventListener('click', () => setKind(true));
   const save = el('button', { type: 'button', on: { click: () => {
-    const a = num(amount.value); if (!(a > 0)) { toast('Впишите сумму'); amount.focus(); return; }
+    const a = num(amount.value); if (!(a > 0)) { toast('Не понял сумму. Пишите цифрами: 3000000, 3 000 000 или 3.000.000'); amount.focus(); return; }
     const op = { type: 'money', date: date.value || iso(new Date()), account: account.value, income, amount: a, cur: cur.value, cat: cat.value, note: note.value };
     push(op); if (state.fin) { state.fin.rows.unshift({ ...op }); LS.set('c_fin', state.fin); renderFinance(); }
     amount.value = ''; note.value = ''; toast(`${income ? 'Доход' : 'Расход'} ${money(a, cur.value)} записан`);

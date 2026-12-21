@@ -65,10 +65,10 @@ function renderSettings() {
   const rate = el('input', { type: 'number', value: String(f.rate || '') });
   const fd = f.fund || {}; const ROUNDS = [['1', 'без округления'], ['100', 'до 100 сум'], ['500', 'до 500 сум'], ['1000', 'до 1 000 сум'], ['10000', 'до 10 000 сум']];
   const round = el('select'); ROUNDS.forEach(([v, l]) => round.append(el('option', { value: v }, l))); round.value = String(f.round || 1); if (!round.value) { round.append(el('option', { value: String(f.round) }, 'до ' + f.round)); round.value = String(f.round); }
-  const fGoal = el('input', { type: 'number', value: String(fd.goal || ''), placeholder: 'Цель' }), fNow = el('input', { type: 'number', value: String(fd.now || ''), placeholder: 'Уже есть' });
+  const fGoal = el('input', { type: 'text', inputmode: 'decimal', value: String(fd.goal || ''), placeholder: 'Цель' }), fNow = el('input', { type: 'text', inputmode: 'decimal', value: String(fd.now || ''), placeholder: 'Уже есть' });
   const fCur = el('select'); ['сум', 'USD'].forEach((c) => fCur.append(el('option', { value: c }, c))); fCur.value = fd.cur || 'сум';
   const fPct = el('input', { type: 'number', step: 'any', value: String(fd.percent || ''), placeholder: '% от дохода' });
-  const bud = rowsEditor(f.budgets.map((b) => [b.name, b.cats.join(', '), b.limit ? String(b.limit) : '', b.cur]), [{ ph: 'Бюджет', full: true }, { ph: 'Категории через запятую', full: true }, { ph: 'Лимит', type: 'number', width: '140px' }, { options: ['сум', 'USD'], width: '90px' }], 'бюджет');
+  const bud = rowsEditor(f.budgets.map((b) => [b.name, b.cats.join(', '), b.limit ? String(b.limit) : '', b.cur]), [{ ph: 'Бюджет', full: true }, { ph: 'Категории через запятую', full: true }, { ph: 'Лимит', type: 'text', width: '140px' }, { options: ['сум', 'USD'], width: '90px' }], 'бюджет');
   const cats = rowsEditor(f.cats.map((c) => [c]), [{ ph: 'Категория расходов' }], 'категория');
   const icats = rowsEditor(f.incomeCats.map((c) => [c]), [{ ph: 'Категория доходов' }], 'категория');
   box.append(settingCard('set-budgets', '💰 Финансы: курс, округление, фонд, бюджеты', 'Заметка «Бюджет»: свойства вверху, таблица «Бюджеты на месяц», списки категорий.',
