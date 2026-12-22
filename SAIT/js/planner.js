@@ -441,7 +441,7 @@ $('#fold-day').onclick=()=>{
   $('#fold-day').textContent=journal.hidden?'Развернуть':'Свернуть';
   $('#open-day').hidden=journal.hidden;
 };
-function clearEditor(){$('#fold-day').hidden=true;$('#open-day').hidden=false;$('#open-day').textContent='План дня';edited=false;journal.replaceChildren();journalMsg.textContent=''}
+function clearEditor(){$('#fold-day').hidden=true;$('#open-day').hidden=false;$('#open-day').textContent='Открыть день';edited=false;journal.replaceChildren();journalMsg.textContent=''}
 $('#logout').addEventListener('click',clearEditor);
 $('#vault-path').addEventListener('change',clearEditor);
 })();

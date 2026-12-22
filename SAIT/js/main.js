@@ -7,25 +7,34 @@ function renderMore() {
 }
 
 
-const moneyGroups=[['money-form','recent'],['balances','invoices','fund'],['budgets','month','analysis']];
+
+const moneyGroups=[['summary-total','cash-flow','recent'],['ledger-list'],['balances','invoices','fund'],['budgets','month','analysis']];
 function financeTab(i){
-  document.querySelectorAll('.money-nav button').forEach((b,j)=>{b.classList.toggle('on',i===j);b.setAttribute('aria-pressed',String(i===j))});
-  moneyGroups.forEach((group,j)=>group.forEach(id=>$('#'+id).closest('.card').hidden=i!==j));
+ document.querySelectorAll('.money-nav button').forEach((b,j)=>{b.classList.toggle('on',i===j);b.setAttribute('aria-pressed',i===j)});
+ moneyGroups.forEach((group,j)=>group.forEach(id=>$('#'+id).closest('.card').hidden=i!==j));
+ $('.cash-actions').hidden=i>1;
 }
-document.querySelectorAll('.money-nav button').forEach((b,i)=>b.onclick=()=>financeTab(i));
+document.querySelectorAll('.money-nav button').forEach((b,i)=>b.onclick=()=>{financeTab(i);window.scrollTo(0,0)});
 financeTab(0);
+$('#all-ops').onclick=()=>{resetHistory();financeTab(1);window.scrollTo(0,0)};
+const entry=$('#entry');
+function openEntry(income){
+ const form=$('#money-form'),buttons=form.querySelectorAll('.seg button');
+ if(!buttons.length)return;
+ const target=buttons[Number(income)];
+ if(!target.classList.contains('on')){
+   if(form.dataset.dirty&&!confirm('Сменить тип операции и сбросить выбранную категорию? Сумма и комментарий сохранятся.'))return;
+   target.click();
+ }
+ entry.showModal();form.querySelector('input').focus();
+}
+$('#expense').onclick=()=>openEntry(false);
+$('#income').onclick=()=>openEntry(true);
+$('#dismiss').onclick=()=>entry.close();
 document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{
-  const money=b.dataset.add==='money';
-  if(money){
-    show('money');financeTab(0);
-    const form=$('#money-form');
-    if(form.dataset.dirty && !form.querySelector('.seg button:first-child').classList.contains('on')){
-      toast('Сначала завершите ввод дохода');return;
-    }
-    if(!form.dataset.dirty && !form.querySelector('.seg button:first-child').classList.contains('on'))form.querySelector('.seg button').click();
-  }
-  const field=$(money?'#money-form input':'#'+b.dataset.add+' input');
-  field.focus({preventScroll:true});field.scrollIntoView({block:'center'});
+ if(b.dataset.add==='money'){show('money');financeTab(0);openEntry(false);return}
+ const field=$('#'+b.dataset.add+' input');
+ field.focus({preventScroll:true});field.scrollIntoView({block:'center'});
 });
 $('#money-form').addEventListener('input',e=>e.currentTarget.dataset.dirty='1');
 // ===== Навигация и запуск =====

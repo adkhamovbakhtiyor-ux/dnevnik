@@ -31,10 +31,10 @@ function renderMoneyForm(box, quick) {
   const setKind = (v) => { box.dataset.dirty='1';income = v;save.textContent=v?'Записать доход':'Записать расход'; bE.classList.toggle('on', !v); bI.classList.toggle('on', v); fillCats(); };
   bE.addEventListener('click', () => setKind(false)); bI.addEventListener('click', () => setKind(true));
   const save = el('button', { type: 'button', on: { click: () => {
-    const a = num(amount.value); if (!(a > 0)) { toast('Не понял сумму. Пишите цифрами: 3000000, 3 000 000 или 3.000.000'); amount.focus(); return; }
+    const a = num(amount.value); if (!(a > 0)) { amount.setCustomValidity('Введите сумму больше нуля'); amount.reportValidity(); amount.oninput=()=>amount.setCustomValidity(''); amount.focus(); return; }
     const op = { type: 'money', date: date.value || iso(new Date()), account: account.value, income, amount: a, cur: cur.value, cat: cat.value, note: note.value };
-    delete box.dataset.dirty;push(op); if (state.fin) { state.fin.rows.unshift({ ...op }); LS.set('c_fin', state.fin); renderFinance(); }
-    amount.value = ''; note.value = ''; toast(`${income ? 'Доход' : 'Расход'} ${money(a, cur.value)} записан`);
+    push(op);delete box.dataset.dirty;$('#entry').close(); if (state.fin) { state.fin.rows.unshift({ ...op }); LS.set('c_fin', state.fin); renderFinance(); }
+    amount.value = ''; note.value = ''; if(!state.fin)renderMoneyForm(box,false); toast(`${income ? 'Доход' : 'Расход'} ${money(a, cur.value)} записан`);
   } } }, 'Записать');
   box.replaceChildren(el('div', { class: 'seg', style: 'margin-bottom:8px' }, bE, bI), el('div', { class: 'grid2' }, amount, cat), el('div', { class: 'grid2', style: 'margin-top:8px' }, account, cur));
   if (!quick) box.append(el('div', { class: 'grid2', style: 'margin-top:8px' }, date, note)); else box.append(el('div', { style: 'margin-top:8px' }, note));
@@ -46,11 +46,11 @@ function renderMoneyForm(box, quick) {
   }
 }
 function renderFinance() {
-  if(!$('#money-form').dataset.dirty)renderMoneyForm($('#money-form'), false); renderInvoices();
-  const f = state.fin; if (!f) { $('#balances').replaceChildren(noData()); return; }
+  if(!$('#entry').open&&!$('#money-form').dataset.dirty)renderMoneyForm($('#money-form'), false); renderInvoices();
+  const f = state.fin; if (!f) { for(const id of ['balances','summary-total','cash-flow','recent','ledger-list'])$('#'+id).replaceChildren(noData());syncFilters([]); return; }
   const toSum = (a, c) => c === 'USD' ? a * f.rate : a; const ms = (v) => money(roundTo(v, f), 'сум'); const mr = (v, c) => money(roundTo(v, f, c), c);
-  const bal = $('#balances'); bal.replaceChildren(); const t = el('table'); let total = 0;
-  for (const a of f.accounts) { const v = a.start + f.rows.filter((r) => String(r.account).toLowerCase() === a.name.toLowerCase()).reduce((s, r) => s + (r.income ? 1 : -1) * r.amount, 0); total += toSum(v, a.cur); t.append(el('tr', {}, el('td', {}, a.name), el('td', { class: 'n' }, mr(v, a.cur)))); }
+  const bal = $('#balances'); bal.replaceChildren(); const t = el('table'); const holdings=[];let total = 0;
+  for (const a of f.accounts) { const v = a.start + f.rows.filter((r) => String(r.account).toLowerCase() === a.name.toLowerCase()).reduce((s, r) => s + (r.income ? 1 : -1) * r.amount, 0); total += toSum(v, a.cur);holdings.push(el("span",{},a.name+" · "+mr(v,a.cur))); t.append(el('tr', {}, el('td', {}, a.name), el('td', { class: 'n' }, mr(v, a.cur)))); }
   t.append(el('tr', {}, el('th', {}, 'Всего'), el('th', { class: 'n' }, ms(total)))); bal.append(t);
   const now = new Date(); const ym = iso(now).slice(0, 7); $('#month-title').textContent = 'Этот месяц: ' + MONTHS_NOM[now.getMonth()];
   const mrows = f.rows.filter((r) => r.date.startsWith(ym)); const sum = (rs, inc) => rs.filter((r) => r.income === inc).reduce((s, r) => s + toSum(r.amount, r.cur), 0);
@@ -80,10 +80,15 @@ function renderFinance() {
   if (fd.percent) fb.append(el('p', {}, `В фонд ${fd.percent}% от дохода за месяц: `, el('b', {}, ms(inc * fd.percent / 100))));
   if (!fd.goal && !fd.percent) fb.append(el('p', { class: 'muted' }, 'Цель фонда и процент от дохода задаются в «Настройках».'));
   else if (f.round > 1) fb.append(el('p', { class: 'muted' }, `Суммы округлены до ${f.round.toLocaleString('ru-RU')} сум.`));
-  const rec = $('#recent'); const rt = el('table');
-  for (const r of [...f.rows].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15)) rt.append(el('tr', {}, el('td', { class: 'muted' }, r.date.slice(8) + '.' + r.date.slice(5, 7)), el('td', {}, r.cat + (r.note ? ' · ' + r.note : '')), el('td', { class: 'n ' + (r.income ? 'inc' : 'exp') }, (r.income ? '+' : '−') + money(r.amount, r.cur))));
-  rec.replaceChildren(f.rows.length ? rt : el('p', { class: 'muted' }, 'Операций пока нет.'));
+
+  $('#summary-total').replaceChildren(el('span',{},'На всех счетах'),el('strong',{},ms(total)),el('div',{class:'holdings'},...holdings));
+  $('#period-name').textContent='За '+MONTHS_NOM[now.getMonth()];
+  $('#cash-flow').replaceChildren(...[['Доходы','+'+ms(inc),'inc'],['Расходы','−'+ms(exp),'exp']].map(([name,value,c])=>el('div',{class:'op-row'},name,el('strong',{class:c},value))));
+  ledgerRows=[...f.rows].sort((a,b)=>b.date.localeCompare(a.date));
+  displayOps($('#recent'),ledgerRows.slice(0,4));
+  syncFilters(ledgerRows);showHistory();
 }
+
 
 // ===== Оплаты по счетам =====
 function renderInvoices() {
@@ -129,3 +134,42 @@ function renderInvoices() {
     } } }, 'Записать счёт'));
   box.append(form);
 }
+
+let ledgerRows=[],historyLimit=30;
+const opFilters=['find-op','filter-account','filter-month','filter-kind'].map(id=>$('#'+id));
+function syncFilters(rows){
+ function fill(select,label,values,format){
+   const keep=select.value;
+   select.replaceChildren(el('option',{value:''},label),...values.map(v=>el('option',{value:v},format(v))));
+   if(values.includes(keep))select.value=keep;
+ }
+ fill(opFilters[1],'Все счета',[...new Set(rows.map(r=>r.account).filter(Boolean))].sort(),v=>v);
+ fill(opFilters[2],'Все месяцы',[...new Set(rows.map(r=>r.date.slice(0,7)))],v=>MONTHS_NOM[Number(v.slice(5))-1]+' '+v.slice(0,4));
+}
+function displayOps(box,rows){
+ box.replaceChildren();
+ const today=new Date(),yesterday=new Date();yesterday.setDate(today.getDate()-1);
+ let date='';
+ for(const r of rows){
+   if(r.date!==date){
+     date=r.date;
+     const label=date===iso(today)?'Сегодня':date===iso(yesterday)?'Вчера':fmtDate(parseDate(date),'D MMMM YYYY');
+     box.append(el('h3',{},label));
+   }
+   box.append(el('div',{class:'op-row'},el('div',{},r.cat,el('small',{},[r.account,r.note].filter(Boolean).join(' · '))),el('strong',{class:r.income?'inc':'exp'},(r.income?'+':'−')+money(r.amount,r.cur))));
+ }
+ if(!rows.length)box.append(el('p',{class:'muted'},ledgerRows.length?'Ничего не найдено. Измените фильтры.':'Операций пока нет.'));
+}
+function showHistory(){
+ const clean=s=>s.toLowerCase().replace(/\s/g,'').replaceAll(',','.');
+ const [q,acc,month,kind]=opFilters.map(i=>i.value);
+ const rows=ledgerRows.filter(r=>(!acc||r.account===acc)&&r.date.startsWith(month)&&(!kind||kind===(r.income?'in':'out'))&&[r.cat,r.note,r.account,r.amount].some(x=>clean(String(x||'')).includes(clean(q))));
+ $('#result-count').textContent='Найдено операций — '+rows.length;
+ displayOps($('#ledger-list'),rows.slice(0,historyLimit));
+ $('#next-op').hidden=historyLimit>=rows.length;
+}
+function resetHistory(){opFilters.forEach(i=>i.value='');historyLimit=30;showHistory()}
+opFilters.forEach(i=>i.oninput=()=>{historyLimit=30;showHistory()});
+$('#reset-op').onclick=resetHistory;
+$('#next-op').onclick=()=>{historyLimit+=30;showHistory()};
+

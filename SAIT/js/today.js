@@ -30,6 +30,7 @@ function renderToday() {
   renderDay(); renderSchedule(); renderTodaySport();
 }
 function renderDay() {
+  bookDate();
   const oldTask=$('#tasks input'),oldNote=$('#notes input');
   const text = state.dayText || ''; const tasks = sectionItems(text, TASKS_RE, true); const notes = sectionItems(text, NOTES_RE, false);
   const tb = $('#tasks'); for(const child of [...tb.children])if(child!==oldTask?.parentElement)child.remove();
@@ -38,7 +39,7 @@ function renderDay() {
   $('#task-count').textContent=tasks.length?tasks.filter(t=>t.done).length+' из '+tasks.length:'';
   if(!oldTask)tb.prepend(inputRow('Новая задача',v=>dayOp({type:'task',text:v})));
   const nb = $('#notes'); for(const child of [...nb.children])if(child!==oldNote?.parentElement)child.remove();
-  for (const n of notes) nb.append(el('div', { class: 'item' }, n));
+  for (const n of notes) nb.append(el('div', { class: 'item' }, n, el('button',{class:'link-note',on:{click:()=>newThought(n)}},'В идеи →')));
   if (!notes.length) nb.append(el('p', { class: 'muted' }, 'Заметок пока нет.'));
   if(!oldNote)nb.prepend(inputRow('Мысль, событие, идея…', (v) => dayOp({ type: 'note', text: v })));
 }
