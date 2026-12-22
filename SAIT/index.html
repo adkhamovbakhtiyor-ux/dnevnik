@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#1f3a5f">
+<meta name="theme-color" content="#343828">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Дневник">
@@ -15,11 +15,14 @@
 </style>
 </head>
 <body>
-<main>
+<main><header class="club"><div class="crest"><i aria-hidden="true"><svg viewBox="0 0 112 36" fill="currentColor"><path d="M3 11Q42 34 109 15" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M19 18Q9 18 1 8Q15 10 19 18M34 22Q24 19 19 7Q32 11 34 22M48 23Q37 18 35 6Q47 13 48 23M63 23Q53 16 52 5Q63 12 63 23M78 21Q70 14 71 4Q81 10 78 21M92 18Q88 9 97 3Q97 14 92 18M32 22Q19 21 12 29Q28 29 32 22M50 23Q36 23 30 33Q44 32 50 23M67 23Q55 23 49 34Q63 32 67 23M84 20Q72 21 68 32Q82 29 84 20M99 18Q89 19 85 28Q97 26 99 18"/><circle cx="108" cy="15" r="2.7"/></svg></i><svg viewBox="0 0 110 110" aria-hidden="true"><g transform="rotate(-12 55 55)"><path d="M14 75Q48 89 96 75" fill="none" stroke="#efc782" stroke-width="5" stroke-linecap="round"/><path d="M23 73Q27 62 27 50Q28 23 55 23Q82 23 83 50L87 73Q55 83 23 73" fill="#fff2d0"/><path d="M25 60Q55 68 85 60L86 69Q55 77 24 69" fill="#722e29"/></g><path d="M23 98L96 29Q108 16 96 11Q86 7 83 18" stroke="#efc782" stroke-width="4" fill="none" stroke-linecap="round"/></svg><i aria-hidden="true"><svg viewBox="0 0 112 36" fill="currentColor"><path d="M3 11Q42 34 109 15" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M19 18Q9 18 1 8Q15 10 19 18M34 22Q24 19 19 7Q32 11 34 22M48 23Q37 18 35 6Q47 13 48 23M63 23Q53 16 52 5Q63 12 63 23M78 21Q70 14 71 4Q81 10 78 21M92 18Q88 9 97 3Q97 14 92 18M32 22Q19 21 12 29Q28 29 32 22M50 23Q36 23 30 33Q44 32 50 23M67 23Q55 23 49 34Q63 32 67 23M84 20Q72 21 68 32Q82 29 84 20M99 18Q89 19 85 28Q97 26 99 18"/><circle cx="108" cy="15" r="2.7"/></svg></i></div><div class="brand">ДНЕВНИК</div><div class="orn">◆</div></header>
   <div class="row" style="justify-content:space-between"><h1 id="title">Сегодня</h1><span id="status" class="muted"></span></div>
 
   <section id="v-today">
     <div class="card"><div class="row" style="justify-content:space-between"><h2 id="today-date"></h2><span class="muted" id="habit-count"></span></div><div id="habits"></div></div>
+    <div class="card"><div class="row"><button id="open-day">Открыть день</button><span class="muted" id="journal-msg" role="status">План, задачи и заметки</span></div><fieldset id="journal"></fieldset></div>
+    <details id="planner" class="card"><summary>Цели, проекты и распорядок</summary>
+    <section id="v-sections" ><div id="section-tabs"></div><button class="ghost" id="reload-section">↻ Обновить</button><div id="section-body" aria-live="polite"></div></section></details>
     <div class="card"><h2>✅ Задачи дня</h2><div id="tasks"></div></div>
     <div class="card"><h2>⏰ Расписание</h2><div id="schedule" class="muted">Загрузка…</div></div>
     <div class="card"><h2>🏃 Спорт сегодня</h2><div id="today-sport"></div></div>
@@ -67,11 +70,11 @@
 </main>
 
 <nav>
-  <button data-v="today" class="on"><b>☀️</b>Сегодня</button>
-  <button data-v="money"><b>💰</b>Финансы</button>
-  <button data-v="sport"><b>🏃</b>Спорт</button>
-  <button data-v="library"><b>📚</b>Библиотека</button>
-  <button data-v="more"><b>⚙️</b>Настройки</button>
+  <button data-v="today" class="on"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v16H4z M8 3v4m8-4v4M4 10h16 M8 15l3 3 5-5"/></svg>Сегодня</button>
+  <button data-v="money"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 8V5H4v15h16v-5 M21 10h-6v5h6z M4 8h16"/></svg>Финансы</button>
+  <button data-v="sport"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Спорт</button>
+  <button data-v="library"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>Библиотека</button>
+  <button data-v="more"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h5m4 0h7M4 12h10m4 0h2M4 18h3m4 0h9M9 4h4v4H9zM14 10h4v4h-4zM7 16h4v4H7z"/></svg>Настройки</button>
 </nav>
 <div id="toast"></div>
 
@@ -81,6 +84,7 @@
 <script src="js/sport.js" defer></script>
 <script src="js/library.js" defer></script>
 <script src="js/settings.js" defer></script>
+<script src="js/planner.js" defer></script>
 <script src="js/main.js" defer></script>
 </body>
 </html>
