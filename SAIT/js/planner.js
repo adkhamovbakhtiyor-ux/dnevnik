@@ -237,7 +237,7 @@ async function loadSection(i){
   dirtyCards.clear();scheduleText='';
   sectionId=i;const id=++requestId;
   [...tabs.children].forEach((b,j)=>b.classList.toggle('ghost',j!==i));
-  if(!LS.get('tok',null)){panel.replaceChildren('Подключите Dropbox во вкладке «Ещё»');return}
+  if(!LS.get('tok',null)){panel.replaceChildren('Подключите Dropbox в «Настройках»');return}
   panel.replaceChildren('Загрузка…');
   try{
     const folder=folders[i];
@@ -329,6 +329,7 @@ function drawDay(text,date,path,exists){
   const source=dbx.path(path); const {fields}=dayFields(text), readers={}, tasks=[];
   journal.replaceChildren();
   edited=false;
+  journal.hidden=false;document.getElementById("fold-day").textContent="Свернуть";$('#fold-day').hidden=false;$('#open-day').textContent='Обновить день';
   journal.oninput=()=>{edited=true;journalMsg.textContent='Есть несохранённые изменения'};
   const heading=t=>journal.append(el('h3',{},t));
   function control(k,label,options){
@@ -418,7 +419,7 @@ function dayFieldsIndex(text,line){
   return lines.indexOf(line)===lines.lastIndexOf(line)&&listDay(text,'2. Задачи дня').includes(line)?lines.indexOf(line):-1;
 }
 $('#open-day').onclick=async()=>{
-  if(!LS.get('tok',null)){journalMsg.textContent='Подключите Dropbox во вкладке «Ещё»';return}
+  if(!LS.get('tok',null)){journalMsg.textContent='Подключите Dropbox в «Настройках»';return}
   if(edited&&!confirm('Открыть день заново и сбросить несохранённые изменения?'))return;
   const d=new Date(),date=dmy(d),path=P.daily+'/'+date+'.md';
   try{
@@ -434,8 +435,14 @@ $('#open-day').onclick=async()=>{
 window.addEventListener('beforeunload',e=>{if(edited){e.preventDefault();e.returnValue=''}});
 
 
-$('#planner').addEventListener('toggle',()=>{if($('#planner').open&&!panel.childNodes.length)loadSection(sectionId)});
-function clearEditor(){edited=false;journal.replaceChildren();journalMsg.textContent=''}
+$('#planner').addEventListener('toggle',()=>{if($('#planner').open&&!panel.childNodes.length)loadSection(1)});
+$('#fold-day').onclick=()=>{
+  journal.hidden=!journal.hidden;
+  $('#fold-day').textContent=journal.hidden?'Развернуть':'Свернуть';
+  $('#open-day').hidden=journal.hidden;
+};
+function clearEditor(){$('#fold-day').hidden=true;$('#open-day').hidden=false;$('#open-day').textContent='План дня';edited=false;journal.replaceChildren();journalMsg.textContent=''}
 $('#logout').addEventListener('click',clearEditor);
 $('#vault-path').addEventListener('change',clearEditor);
 })();
+

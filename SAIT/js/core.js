@@ -350,7 +350,7 @@ async function flush() {
   finally { flushing = false; }
 }
 function push(op) { const q = queue.all(); q.push(op); queue.save(q); flush(); }
-function setStatus(t) { $('#status').textContent = t; }
+function setStatus(t) { $('#status').textContent = t==='✓'?'✓ Обновлено':t==='↻'?'Обновляю…':t; }
 function showQueue() { const n = queue.all().length; $('#queue-info').textContent = n ? `Ждут отправки: ${n}` : 'Всё отправлено в Obsidian.'; if (n) setStatus(`⏳ в очереди: ${n}`); }
 
 // ===== Данные из хранилища (с кэшем, чтобы работало и без интернета) =====
@@ -364,7 +364,7 @@ const noData = () => el('p', { class: 'muted' }, LS.get('tok', null) ? 'Загр
 function inputRow(ph, onAdd) {
   const i = el('input', { placeholder: ph }); const go = () => { const v = i.value.trim(); if (!v) return; onAdd(v.replace(/\n/g, ' ')); i.value = ''; };
   i.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-  return el('div', { class: 'row', style: 'margin-top:8px;flex-wrap:nowrap' }, i, el('button', { type: 'button', on: { click: go } }, '＋'));
+  return el('div', { class: 'row', style: 'margin-top:8px;flex-wrap:nowrap' }, i, el('button', { type: 'button', on: { click: go } }, 'Добавить'));
 }
 function dayOp(op) { const today = iso(new Date()); op.date = today; state.dayText = dayEdit(op)(state.dayText || ''); LS.set('c_day', state.dayText); push(op); renderDay(); }
 const cols = (vals, labels, cls, fmt) => { const max = Math.max(1, ...vals); return el('div', { class: 'cols' }, ...vals.map((v, i) => el('div', { title: fmt ? fmt(v) : String(v) }, el('span', {}, v ? (fmt ? fmt(v) : String(v)) : ''), el('i', { class: cls || '', style: `height:${Math.round(v / max * 60)}px` }), labels[i]))); };

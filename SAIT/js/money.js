@@ -20,7 +20,7 @@ async function loadFinance() {
 function renderMoneyForm(box, quick) {
   const f = state.fin || { accounts: [{ name: 'Наличные', cur: 'сум' }], cats: ['Еда', 'Транспорт', 'Другое'], incomeCats: ['Зарплата', 'Другое'] };
   let income = false;
-  const amount = el('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Сумма, например 3 000 000' });
+  const amount = el('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: '0' });
   const account = el('select'); f.accounts.forEach((a) => account.append(el('option', { value: a.name }, a.name)));
   const cur = el('select'); ['сум', 'USD'].forEach((c) => cur.append(el('option', { value: c }, c)));
   const syncCur = () => { const a = f.accounts.find((x) => x.name === account.value); if (a) cur.value = a.cur; }; account.addEventListener('change', syncCur); syncCur();
@@ -28,20 +28,25 @@ function renderMoneyForm(box, quick) {
   const note = el('input', { placeholder: 'Комментарий' });
   const date = el('input', { type: 'date', value: iso(new Date()) });
   const bE = el('button', { class: 'on', type: 'button' }, 'Расход'), bI = el('button', { type: 'button' }, 'Доход');
-  const setKind = (v) => { income = v; bE.classList.toggle('on', !v); bI.classList.toggle('on', v); fillCats(); };
+  const setKind = (v) => { box.dataset.dirty='1';income = v;save.textContent=v?'Записать доход':'Записать расход'; bE.classList.toggle('on', !v); bI.classList.toggle('on', v); fillCats(); };
   bE.addEventListener('click', () => setKind(false)); bI.addEventListener('click', () => setKind(true));
   const save = el('button', { type: 'button', on: { click: () => {
     const a = num(amount.value); if (!(a > 0)) { toast('Не понял сумму. Пишите цифрами: 3000000, 3 000 000 или 3.000.000'); amount.focus(); return; }
     const op = { type: 'money', date: date.value || iso(new Date()), account: account.value, income, amount: a, cur: cur.value, cat: cat.value, note: note.value };
-    push(op); if (state.fin) { state.fin.rows.unshift({ ...op }); LS.set('c_fin', state.fin); renderFinance(); }
+    delete box.dataset.dirty;push(op); if (state.fin) { state.fin.rows.unshift({ ...op }); LS.set('c_fin', state.fin); renderFinance(); }
     amount.value = ''; note.value = ''; toast(`${income ? 'Доход' : 'Расход'} ${money(a, cur.value)} записан`);
   } } }, 'Записать');
   box.replaceChildren(el('div', { class: 'seg', style: 'margin-bottom:8px' }, bE, bI), el('div', { class: 'grid2' }, amount, cat), el('div', { class: 'grid2', style: 'margin-top:8px' }, account, cur));
   if (!quick) box.append(el('div', { class: 'grid2', style: 'margin-top:8px' }, date, note)); else box.append(el('div', { style: 'margin-top:8px' }, note));
   box.append(el('div', { style: 'margin-top:10px' }, save));
+  save.textContent='Записать расход';
+  for(const [input,title] of [[amount,'Сумма'],[cat,'Категория'],[account,'Счёт'],[cur,'Валюта'],[date,'Дата'],[note,'Комментарий']]){
+    if(!input.parentNode)continue;
+    const label=el('label',{},title);input.replaceWith(label);label.append(input);
+  }
 }
 function renderFinance() {
-  renderMoneyForm($('#money-form'), false); renderInvoices();
+  if(!$('#money-form').dataset.dirty)renderMoneyForm($('#money-form'), false); renderInvoices();
   const f = state.fin; if (!f) { $('#balances').replaceChildren(noData()); return; }
   const toSum = (a, c) => c === 'USD' ? a * f.rate : a; const ms = (v) => money(roundTo(v, f), 'сум'); const mr = (v, c) => money(roundTo(v, f, c), c);
   const bal = $('#balances'); bal.replaceChildren(); const t = el('table'); let total = 0;

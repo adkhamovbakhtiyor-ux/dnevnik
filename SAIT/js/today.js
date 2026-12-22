@@ -18,26 +18,29 @@ async function loadSchedule() {
   state.sched = { weekend: fmList(fm, 'weekend'), work: part('Будни'), rest: part('Выходные') }; LS.set('c_sched', state.sched);
 }
 function renderToday() {
-  const d = new Date(); $('#today-date').textContent = fmtDate(d, 'dddd, D MMMM');
+  const d = new Date(); $('#today-date').textContent = 'Привычки'; $('#title').dataset.date=fmtDate(d,'D MMMM');
   const key = iso(d); const done = new Set(state.done[key] || []); const box = $('#habits'); box.replaceChildren();
   if (!state.habits.length) box.append(noData());
   for (const h of state.habits) {
     const on = done.has(h);
-    box.append(el('button', { class: 'habit' + (on ? ' on' : ''), on: { click: () => { on ? done.delete(h) : done.add(h); const list = state.habits.filter((x) => done.has(x)); state.done[key] = list; LS.set('c_done', state.done); dayOp({ type: 'habits', list }); renderToday(); renderHabitGrid(); } } }, el('span', { class: 'box' }, on ? '✅' : '⬜'), h));
+    box.append(el('button', { class: 'habit' + (on ? ' on' : ''), on: { click: () => { on ? done.delete(h) : done.add(h); const list = state.habits.filter((x) => done.has(x)); state.done[key] = list; LS.set('c_done', state.done); dayOp({ type: 'habits', list }); renderToday(); renderHabitGrid(); } } }, el('span', { class: 'box' }, on ? '✓' : '○'), h));
   }
+  $('#habit-progress').style.width=(100*state.habits.filter(h=>done.has(h)).length/(state.habits.length||1))+'%';
   $('#habit-count').textContent = state.habits.length ? `${state.habits.filter((x) => done.has(x)).length}/${state.habits.length}` : '';
   renderDay(); renderSchedule(); renderTodaySport();
 }
 function renderDay() {
+  const oldTask=$('#tasks input'),oldNote=$('#notes input');
   const text = state.dayText || ''; const tasks = sectionItems(text, TASKS_RE, true); const notes = sectionItems(text, NOTES_RE, false);
-  const tb = $('#tasks'); tb.replaceChildren();
-  for (const t of tasks) tb.append(el('div', { class: 'task' + (t.done ? ' done' : ''), on: { click: () => dayOp({ type: 'taskToggle', text: t.text, done: !t.done }) } }, el('b', {}, t.done ? '☑' : '☐'), el('span', {}, t.text)));
+  const tb = $('#tasks'); for(const child of [...tb.children])if(child!==oldTask?.parentElement)child.remove();
+  for (const t of tasks) tb.append(el('button', { type:'button','aria-pressed':String(t.done),class: 'task' + (t.done ? ' done' : ''), on: { click: () => dayOp({ type: 'taskToggle', text: t.text, done: !t.done }) } }, el('b', {}, t.done ? '☑' : '☐'), el('span', {}, t.text)));
   if (!tasks.length) tb.append(el('p', { class: 'muted' }, 'Задач пока нет.'));
-  tb.append(inputRow('Новая задача', (v) => dayOp({ type: 'task', text: v })));
-  const nb = $('#notes'); nb.replaceChildren();
+  $('#task-count').textContent=tasks.length?tasks.filter(t=>t.done).length+' из '+tasks.length:'';
+  if(!oldTask)tb.prepend(inputRow('Новая задача',v=>dayOp({type:'task',text:v})));
+  const nb = $('#notes'); for(const child of [...nb.children])if(child!==oldNote?.parentElement)child.remove();
   for (const n of notes) nb.append(el('div', { class: 'item' }, n));
   if (!notes.length) nb.append(el('p', { class: 'muted' }, 'Заметок пока нет.'));
-  nb.append(inputRow('Мысль, событие, идея…', (v) => dayOp({ type: 'note', text: v })));
+  if(!oldNote)nb.prepend(inputRow('Мысль, событие, идея…', (v) => dayOp({ type: 'note', text: v })));
 }
 let schedAll = false;
 function renderSchedule() {
@@ -67,3 +70,5 @@ function renderHabitGrid() {
     tr.append(el('td', { class: 'n' }, Math.round(n / days.length * 100) + '%')); t.append(tr); }
   g.replaceChildren(el('div', { style: 'overflow-x:auto' }, t));
 }
+
+

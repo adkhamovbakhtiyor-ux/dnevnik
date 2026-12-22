@@ -152,3 +152,54 @@ input,textarea,select{background:#231c18}
 #planner #section-body,#planner #section-body>h2,#planner #section-body>.empty{color:var(--text);text-shadow:none}
 #planner .card{padding:12px}
 nav button{font-size:clamp(9px,2.65vw,12px);min-width:0}
+
+:root{--card:#fff8e8;--chip:#f1e8d3;--text:#29251e;--muted:#69543f;--line:#ccb794;--acc:#004225;--acc2:#18613e;--bg:#f6e7cd;--cloth:#64412c}
+html,body{background-color:var(--cloth)}
+body{background-image:repeating-linear-gradient(91deg,#fff1ce07 0 1px,transparent 1px 5px),repeating-linear-gradient(0deg,#27150618 0 1px,transparent 1px 3px),linear-gradient(110deg,#c28d5624,transparent 42%,#25120544);background-size:auto}
+.club{background:radial-gradient(ellipse at 50% 0,#125c37,#004225 60%,#002c19);border-color:#e5bc75}
+nav{background:#00361f;border-color:#e5bc75}
+nav button.on{background:#ffda880f;color:#ffdb90}
+.card{background:var(--card);box-shadow:0 4px 12px #1a0c0445;border-color:#c39a5d;outline-color:#ddc89d}
+#open-day,.seg button.on{background:#004225;color:#fff2d1}
+input,textarea,select{background:#fffaf0}
+@media(prefers-color-scheme:dark){
+:root{--cloth:#322218;--card:#0b3525;--chip:#194831;--text:#fff5dd;--muted:#ded3ba;--acc:#f6d499;--line:#64725a;--bg:#0e291e}
+.card{outline-color:#526344;border-color:#aa8c52}
+input,textarea,select{background:#08281b}
+#open-day,.seg button.on{background:#e6bd78;color:#062f1b}
+}
+[hidden]{display:none!important}
+.club{display:flex;align-items:center;justify-content:center;gap:10px;padding:calc(15px + env(safe-area-inset-top)) 0 15px;margin-bottom:12px}
+.crest{display:contents}.crest>svg{width:38px;height:38px;order:1}.crest i{width:16%}.crest i:last-child{order:3}.brand{font-size:21px;order:2}.orn{display:none}
+h1{font-size:24px;margin:0 0 12px}
+body:has(#v-today:not(.hidden)) h1:after{content:" · " attr(data-date);font-size:17px;font-weight:400}
+.quick,.money-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
+.quick button,.money-nav button{background:#003d24;color:#fff5dd;border:1px solid #b79960;padding:6px 2px;white-space:nowrap}
+.quick button:not(nav button),.money-nav button:not(nav button){font-size:clamp(12px,3.6vw,15px)}
+.money-nav button.on{background:#ffe5ae;color:#003d24}
+.card{margin-bottom:12px;padding:16px}
+#tasks .task{display:flex;align-items:center;gap:10px;width:100%;background:none;color:var(--text);text-align:left;padding:8px 0;overflow-wrap:anywhere;border-top:1px solid var(--line)}
+#tasks .task b{font-size:21px;color:var(--acc)}
+#tasks .task.done span{text-decoration:line-through}
+#tasks p,#notes p{margin:8px 0 0}
+#task-count,#habit-count{margin-left:auto;font-size:14px;color:var(--muted)}
+h2:has(#task-count){display:flex;align-items:center}
+.overview h2{margin:0}
+.meter{height:5px;background:var(--chip);border-radius:4px;margin:10px 0 12px}
+.meter i{display:block;background:var(--acc);height:100%;border-radius:4px}
+.habit{padding:8px 12px}
+.habit .box{width:22px;text-align:center}
+#money-form label{min-width:0;font-size:14px}
+#money-form label>*{display:block;margin-top:4px}
+#money-form>div:last-child button{width:100%}
+#journal:not(:empty)>button{position:sticky;bottom:calc(80px + env(safe-area-inset-bottom));border:1px solid #cda769;box-shadow:0 3px 8px #0003}
+#journal-msg{overflow-wrap:break-word}
+#planner summary{font-size:18px}
+#status{margin-bottom:10px}
+@media(max-width:380px){#money-form .grid2{grid-template-columns:1fr}#tasks button,#notes button{padding-inline:8px}}
+#tasks .row button,#notes .row button{flex:none;white-space:nowrap;padding-inline:10px}
+#tasks .row input,#notes .row input{flex:1;width:0}
+#tasks .row,#notes .row{gap:6px}
+#journal button{position:static}
+#habit-count:before{content:"Выполнено "}
+#habit-count:empty:before{content:none}
