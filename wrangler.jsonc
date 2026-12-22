@@ -2,5 +2,6 @@
 {
   "name": "dnevnik",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./SAIT" }
+  "assets": { "directory": "./SAIT" },
+  "previews": {} // нужен Cloudflare для пробных сборок веток
 }

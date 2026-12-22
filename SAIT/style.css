@@ -304,3 +304,8 @@ body .sched{font-size:19px;grid-template-columns:110px 1fr}
 #v-money :is(td.n,th.n,.op-row strong,#summary-total strong,.holdings span),#money-form input[inputmode=decimal]{font-family:"Segoe UI",system-ui,sans-serif!important;font-variant-numeric:tabular-nums}
 #money-form input[inputmode=decimal]{font-size:17px!important}
 @media(max-width:380px){body .leaf .quick button:not(nav button){font-size:15px!important}}
+
+/* Логотип: лондонский фонарь */
+.crest>svg.lamp{width:32px;height:58px;color:#ecc47f}
+.brand svg{display:block;height:34px;width:auto;color:#ecc47f}
+@media(max-width:380px){.brand svg{height:28px}}
