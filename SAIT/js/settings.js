@@ -38,7 +38,7 @@ function renderSettings() {
 
   // Привычки → «Дисциплина», свойство habits
   const hab = rowsEditor(state.habits.map((h) => [h]), [{ ph: 'Привычка' }], 'привычка');
-  box.append(settingCard('set-habits', '✅ Привычки', 'Заметка «Дисциплина», свойство habits.', hab, saveBtn(() => {
+  box.append(settingCard('set-habits', 'Привычки', 'Заметка «Дисциплина», свойство habits.', hab, saveBtn(() => {
     const list = hab.values().map((v) => v[0]); state.habits = list; LS.set('c_habits', list);
     saveSettings({ path: P.hub, lists: { habits: list } }, 'Привычки:');
   })));
@@ -51,7 +51,7 @@ function renderSettings() {
   const days = new Set(s.weekend);
   const dayBtns = el('div', { class: 'seg', style: 'margin:6px 0 10px' }, ...WD.map((d) => { const b = el('button', { type: 'button', class: days.has(d) ? 'on' : '' }, d); b.addEventListener('click', () => { days.has(d) ? days.delete(d) : days.add(d); b.classList.toggle('on'); }); return b; }));
   const tbl = (ed) => { const v = ed.values(); const s0 = toMin(v[0] && v[0][1]) ?? 0; const k = (x) => ((toMin(x[1]) ?? 0) - s0 + 1440) % 1440; return v.sort((a, b) => k(a) - k(b)).map((x, i) => [i + 1, x[0], x[1], x[2], duration(x[1], x[2])]); };
-  box.append(settingCard('set-sched', '⏰ Распорядок', 'Заметка «Распорядок». Дела выстраиваются по времени от первого дела дня, длительность считается сама.',
+  box.append(settingCard('set-sched', 'Распорядок', 'Заметка «Распорядок». Дела выстраиваются по времени от первого дела дня, длительность считается сама.',
     el('div', { class: 'muted' }, 'Выходные дни'), dayBtns, el('b', {}, 'Будни'), work, el('b', { style: 'display:block;margin-top:12px' }, 'Выходные'), rest,
     saveBtn(() => {
       const header = ['№', 'Дело', 'Начало', 'Конец', 'Длительность']; const w = tbl(work), r = tbl(rest); const weekend = WD.filter((d) => days.has(d));
@@ -71,7 +71,7 @@ function renderSettings() {
   const bud = rowsEditor(f.budgets.map((b) => [b.name, b.cats.join(', '), b.limit ? String(b.limit) : '', b.cur]), [{ ph: 'Бюджет', full: true }, { ph: 'Категории через запятую', full: true }, { ph: 'Лимит', type: 'text', width: '140px' }, { options: ['сум', 'USD'], width: '90px' }], 'бюджет');
   const cats = rowsEditor(f.cats.map((c) => [c]), [{ ph: 'Категория расходов' }], 'категория');
   const icats = rowsEditor(f.incomeCats.map((c) => [c]), [{ ph: 'Категория доходов' }], 'категория');
-  box.append(settingCard('set-budgets', '💰 Финансы: курс, округление, фонд, бюджеты', 'Заметка «Бюджет»: свойства вверху, таблица «Бюджеты на месяц», списки категорий.',
+  box.append(settingCard('set-budgets', 'Финансы: курс, округление, фонд, бюджеты', 'Заметка «Бюджет»: свойства вверху, таблица «Бюджеты на месяц», списки категорий.',
     el('label', {}, 'Курс: сум за 1 $'), rate, el('label', {}, 'Округлять расчётные суммы (фонд, итоги, прогнозы)'), round,
     el('b', { style: 'display:block;margin-top:12px' }, 'Фонд'), el('div', { class: 'grid2' }, fGoal, fNow), el('div', { class: 'grid2', style: 'margin-top:8px' }, fCur, fPct), el('b', { style: 'display:block;margin-top:12px' }, 'Бюджеты на месяц'), bud,
     el('b', { style: 'display:block;margin-top:12px' }, 'Категории расходов'), cats, el('b', { style: 'display:block;margin-top:12px' }, 'Категории доходов'), icats,
@@ -79,13 +79,12 @@ function renderSettings() {
       const b = bud.values(); const c = cats.values().map((v) => v[0]); const ic = icats.values().map((v) => v[0]); const r = num(rate.value) || 12000; const rs = num(round.value) || 1; const fund = { goal: num(fGoal.value), now: num(fNow.value), cur: fCur.value, percent: num(fPct.value) };
       if (state.fin) { Object.assign(state.fin, { rate: r, round: rs, fund, cats: c, incomeCats: ic, budgets: b.map((v) => ({ name: v[0], cats: v[1].split(',').map((x) => x.trim()).filter(Boolean), limit: num(v[2]), cur: curOf(v[3]) })) }); LS.set('c_fin', state.fin); }
       saveSettings({ path: P.budget, fm: { usd_rate: r, round_step: rs, fund_goal: fund.goal, fund_now: fund.now, fund_currency: fund.cur, fund_percent: fund.percent }, lists: { categories: c, income_categories: ic }, tables: [{ header: ['Бюджет', 'Категории', 'Лимит в месяц', 'Валюта'], rows: b.map((v) => [v[0], v[1], num(v[2]), v[3]]) }] }, 'Бюджеты:');
-      renderMoneyForm($('#money-form'), false);
     })));
 
   // Спорт → «Спорт», недельные цели
   const g = (state.sport && state.sport.goals) || {};
   const run = el('input', { type: 'number', step: 'any', value: String(g.run || '') }), swim = el('input', { type: 'number', value: String(g.swim || '') }), gym = el('input', { type: 'number', value: String(g.gym || '') });
-  box.append(settingCard('set-sport', '🏃 Цели спорта на неделю', 'Заметка «Спорт», свойства goal_….',
+  box.append(settingCard('set-sport', 'Цели спорта на неделю', 'Заметка «Спорт», свойства goal_….',
     el('label', {}, 'Бег, км'), run, el('label', {}, 'Плавание, м'), swim, el('label', {}, 'Зал, раз'), gym,
     saveBtn(() => {
       const goals = { run: num(run.value), swim: num(swim.value), gym: num(gym.value) };

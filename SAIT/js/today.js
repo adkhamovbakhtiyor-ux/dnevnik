@@ -18,49 +18,52 @@ async function loadSchedule() {
   state.sched = { weekend: fmList(fm, 'weekend'), work: part('Будни'), rest: part('Выходные') }; LS.set('c_sched', state.sched);
 }
 function renderToday() {
-  const d = new Date(); $('#today-date').textContent = 'Привычки'; $('#title').dataset.date=fmtDate(d,'D MMMM');
-  const key = iso(d); const done = new Set(state.done[key] || []); const box = $('#habits'); box.replaceChildren();
+  const d = new Date(); const key = iso(d); const done = new Set(state.done[key] || []); const box = $('#habits'); box.replaceChildren();
   if (!state.habits.length) box.append(noData());
   for (const h of state.habits) {
     const on = done.has(h);
-    box.append(el('button', { class: 'habit' + (on ? ' on' : ''), on: { click: () => { on ? done.delete(h) : done.add(h); const list = state.habits.filter((x) => done.has(x)); state.done[key] = list; LS.set('c_done', state.done); dayOp({ type: 'habits', list }); renderToday(); renderHabitGrid(); } } }, el('span', { class: 'box' }, on ? '✓' : '○'), h));
+    box.append(el('button', { type: 'button', 'aria-pressed': String(on), class: 'habit' + (on ? ' on' : ''), on: { click: () => { on ? done.delete(h) : done.add(h); const list = state.habits.filter((x) => done.has(x)); state.done[key] = list; LS.set('c_done', state.done); dayOp({ type: 'habits', list }); renderToday(); renderHabitGrid(); } } }, el('span', { class: 'tick' }), el('span', {}, h)));
   }
-  $('#habit-progress').style.width=(100*state.habits.filter(h=>done.has(h)).length/(state.habits.length||1))+'%';
-  $('#habit-count').textContent = state.habits.length ? `${state.habits.filter((x) => done.has(x)).length}/${state.habits.length}` : '';
-  renderDay(); renderSchedule(); renderTodaySport();
+  $('#habit-count').textContent = state.habits.length ? `${state.habits.filter((x) => done.has(x)).length} из ${state.habits.length}` : '';
+  renderDay(); renderSchedule();
+}
+const MOODS = ['Плохо', 'Так себе', 'Нормально', 'Хорошо', 'Отлично'];
+// Строка ввода остаётся на месте при перерисовке, чтобы не терялся начатый текст
+function listWithInput(box, items, ph, onAdd) {
+  const old = box.querySelector('input')?.parentElement;
+  for (const child of [...box.children]) if (child !== old) child.remove();
+  if (!old) box.append(inputRow(ph, onAdd));
+  box.prepend(...items);
 }
 function renderDay() {
-  bookDate();
-  const oldTask=$('#tasks input'),oldNote=$('#notes input');
   const text = state.dayText || ''; const tasks = sectionItems(text, TASKS_RE, true); const notes = sectionItems(text, NOTES_RE, false);
-  const tb = $('#tasks'); for(const child of [...tb.children])if(child!==oldTask?.parentElement)child.remove();
-  for (const t of tasks) tb.append(el('button', { type:'button','aria-pressed':String(t.done),class: 'task' + (t.done ? ' done' : ''), on: { click: () => dayOp({ type: 'taskToggle', text: t.text, done: !t.done }) } }, el('b', {}, t.done ? '☑' : '☐'), el('span', {}, t.text)));
-  if (!tasks.length) tb.append(el('p', { class: 'muted' }, 'Задач пока нет.'));
-  $('#task-count').textContent=tasks.length?tasks.filter(t=>t.done).length+' из '+tasks.length:'';
-  if(!oldTask)tb.prepend(inputRow('Новая задача',v=>dayOp({type:'task',text:v})));
-  const nb = $('#notes'); for(const child of [...nb.children])if(child!==oldNote?.parentElement)child.remove();
-  for (const n of notes) nb.append(el('div', { class: 'item' }, n, el('button',{class:'link-note',on:{click:()=>newThought(n)}},'В идеи →')));
-  if (!notes.length) nb.append(el('p', { class: 'muted' }, 'Заметок пока нет.'));
-  if(!oldNote)nb.prepend(inputRow('Мысль, событие, идея…', (v) => dayOp({ type: 'note', text: v })));
+  $('#task-count').textContent = tasks.length ? `${tasks.filter((t) => t.done).length} из ${tasks.length}` : '';
+  listWithInput($('#tasks'), tasks.map((t) => el('button', { type: 'button', 'aria-pressed': String(t.done), class: 'task' + (t.done ? ' done' : ''), on: { click: () => dayOp({ type: 'taskToggle', text: t.text, done: !t.done }) } }, el('span', { class: 'tick' }), el('span', {}, t.text))), 'Новая задача', (v) => dayOp({ type: 'task', text: v }));
+  $('#mood').replaceChildren(el('div', {}, 'Как прошёл день?'), chips(MOODS, fmVal(splitFM(text).fm, 'mood'), (value) => dayOp({ type: 'mood', value })));
+  listWithInput($('#notes'), notes.map((n) => el('div', { class: 'item' }, n)), 'Что запомнилось сегодня', (v) => dayOp({ type: 'note', text: v }));
 }
-let schedAll = false;
+const DAY_KEYS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+// Дела вчера, сегодня и завтра с точным временем: дело, которое идёт через полночь, видно и ночью, и утром
+function dayPlan(now = Date.now()) {
+  const s = state.sched; const items = []; let today = [];
+  if (s) for (const shift of [-1, 0, 1]) {
+    const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + shift);
+    const list = s.weekend.includes(DAY_KEYS[d.getDay()]) && s.rest.length ? s.rest : s.work;
+    const at = (min) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, min).getTime();
+    const rows = list.map((r) => { const a = toMin(r.start); let b = toMin(r.end); if (a == null || b == null) return null; if (b <= a) b += 1440; return { ...r, a: at(a), b: at(b) }; }).filter(Boolean);
+    if (!shift) today = rows; items.push(...rows);
+  }
+  items.sort((x, y) => x.a - y.a);
+  return { items, today, current: items.filter((r) => r.a <= now && now < r.b).pop(), next: items.find((r) => r.a > now), rest: !!s && s.rest.length > 0 && s.weekend.includes(DAY_KEYS[new Date(now).getDay()]) };
+}
 function renderSchedule() {
-  const box = $('#schedule'); const s = state.sched; if (!s) { box.replaceChildren(noData()); return; }
-  const now = new Date(); const wd = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][now.getDay()]; const list = s.weekend.includes(wd) && s.rest.length ? s.rest : s.work;
-  const mins = (t) => { const m = /(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; }; const cur = now.getHours() * 60 + now.getMinutes();
-  const rows = list.map((r) => { let a = mins(r.start), b = mins(r.end); if (b != null && a != null && b < a) b += 1440; const c = cur < a && cur + 1440 <= (b || 0) ? cur + 1440 : cur;
-    const cls = a != null && b != null && c >= a && c < b ? 'now' : b != null && c >= b ? 'past' : ''; return el('div', { class: 'sched ' + cls }, el('b', {}, `${r.start}–${r.end}`), el('span', {}, (cls === 'now' ? '▶ ' : '') + r.name)); });
-  let i0 = rows.findIndex((r) => !r.classList.contains('past')); if (i0 < 0) i0 = rows.length; const from = Math.max(0, i0 - 1);
-  const short = rows.slice(from, from + 6); box.replaceChildren(...(schedAll ? rows : short));
-  if (rows.length > short.length) box.append(el('button', { class: 'ghost', type: 'button', style: 'margin-top:8px', on: { click: () => { schedAll = !schedAll; renderSchedule(); } } }, schedAll ? 'Свернуть' : 'Весь день'));
-  if (!list.length) box.replaceChildren(el('p', { class: 'muted' }, 'Расписания пока нет: добавьте его в разделе «Настройки».'));
+  const box = $('#schedule'); if (!state.sched) { box.replaceChildren(noData()); return; }
+  const now = Date.now(); const { today, current, rest } = dayPlan(now);
+  $('#day-kind').textContent = rest ? 'Выходной' : 'Будний день';
+  box.replaceChildren(...today.map((r) => el('div', { class: 'sched' + (r === current ? ' now' : now >= r.b ? ' past' : '') }, el('b', {}, `${r.start}–${r.end}`), el('span', {}, r.name))));
+  if (!today.length) box.append(el('p', { class: 'muted' }, 'Расписания пока нет: добавьте его в разделе «Настройки».'));
 }
-function renderTodaySport() {
-  const box = $('#today-sport'); const today = iso(new Date()); const t = (state.sport?.list || []).filter((x) => x.day === today);
-  box.replaceChildren(...t.map((x) => el('div', { class: 'item' }, sportLine(x))));
-  if (!t.length) box.append(el('p', { class: 'muted' }, 'Сегодня тренировок ещё не было.'));
-  box.append(el('button', { class: 'ghost', type: 'button', on: { click: () => show('sport') } }, '＋ Тренировка'));
-}
+setInterval(() => { if (!document.hidden) renderSchedule(); }, 60000);
 const sportLine = (x) => `${(SPORTS.find((s) => s[0] === x.sport) || ['', x.sport])[1]}${x.km ? ' · ' + x.km + ' км' : ''}${x.m ? ' · ' + x.m + ' м' : ''}${x.min ? ' · ' + x.min + ' мин' : ''}${x.feeling ? ' · самочувствие ' + x.feeling : ''}`;
 function renderHabitGrid() {
   const g = $('#habit-grid'); if (!state.habits.length) { g.textContent = 'Нет привычек.'; return; }

@@ -22,16 +22,16 @@ function renderSportForm() {
     const op = { type: 'training', date: date.value || iso(new Date()), sport, km: sport === 'бег' ? km.value : '', m: sport === 'плавание' ? mm.value : '', min: min.value, feeling: feel.value, note: note.value.trim(), ex: sport === 'зал' ? ex : [] };
     if (!op.min && !op.km && !op.m && !ex.some((r) => r[0])) { toast('Впишите дистанцию, время или упражнения'); return; }
     push(op); (state.sport ||= { goals: {}, list: [] }).list.unshift({ name: '', day: op.date, sport, km: num(op.km), m: num(op.m), min: num(op.min), feeling: op.feeling }); LS.set('c_sport', state.sport);
-    [km, mm, min, note].forEach((i) => (i.value = '')); feel.value = ''; exBox.replaceChildren(); draw(); renderSport(); renderTodaySport(); toast('Тренировка записана');
+    [km, mm, min, note].forEach((i) => (i.value = '')); feel.value = ''; exBox.replaceChildren(); draw(); renderSport(); $('#dlg-sport').close(); toast('Тренировка записана');
   } } }, 'Записать');
-  draw(); box.replaceChildren(seg, fields, save);
+  save.className = 'big'; draw(); box.replaceChildren(seg, fields, save);
 }
 function renderSport() {
   const s = state.sport; if (!s) { $('#sport-goals').replaceChildren(noData()); return; }
   const wk = iso(monday(new Date())); const thisWeek = s.list.filter((x) => x.day >= wk);
   const run = thisWeek.filter((x) => x.sport === 'бег').reduce((a, x) => a + x.km, 0), swim = thisWeek.filter((x) => x.sport === 'плавание').reduce((a, x) => a + x.m, 0), gym = thisWeek.filter((x) => x.sport === 'зал').length;
   const goal = (name, v, g, unit) => el('div', { style: 'margin:8px 0' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', {}, name), el('span', { class: 'muted' }, `${Math.round(v * 10) / 10}${g ? ' из ' + g : ''} ${unit}`)), el('div', { class: 'bar' }, el('i', { style: `width:${g ? Math.min(100, v / g * 100) : 0}%;background:var(--acc2)` })));
-  $('#sport-goals').replaceChildren(goal('🏃 Бег', run, s.goals.run, 'км'), goal('🏊 Плавание', swim, s.goals.swim, 'м'), goal('🏋️ Зал', gym, s.goals.gym, 'раз'), el('p', { class: 'muted' }, 'Цели меняются в разделе «Настройки» или в Obsidian (заметка «Спорт»).'));
+  $('#sport-goals').replaceChildren(goal('Бег', run, s.goals.run, 'км'), goal('Плавание', swim, s.goals.swim, 'м'), goal('Зал', gym, s.goals.gym, 'раз'));
   const weeks = []; for (let i = 7; i >= 0; i--) { const d = monday(new Date()); d.setDate(d.getDate() - 7 * i); weeks.push(iso(d)); }
   const inWeek = (x, w, j) => x.day >= w && (j === 7 || x.day < weeks[j + 1]); const lbl = weeks.map((w) => w.slice(8) + '.' + w.slice(5, 7));
   const series = (fn) => weeks.map((w, j) => s.list.filter((x) => inWeek(x, w, j)).reduce((a, x) => a + fn(x), 0));
