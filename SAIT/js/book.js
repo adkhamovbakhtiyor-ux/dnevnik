@@ -2,12 +2,6 @@
 const reader=$('#reading'),page=$('#read-page');
 let changedThought=false,readingSeq=0,writingThought=false;
 const knowledge=['09 Знания/Идеи','09 Знания/Темы','09 Знания/Эссе'];
-function bookDate(){
- const d=new Date();
- $('#folio-date').textContent=fmtDate(d,'dddd, D MMMM YYYY');
- const focus=sectionItems(state.dayText||'',/^### .*Главное сегодня/,false).filter(Boolean);
- $('#intention').replaceChildren(el('small',{},'Главное сегодня'),el('div',{},focus.join(' · ')||'Что сегодня важнее всего?'));
-}
 function showPage(title){
  $('#reading-title').textContent=title;page.replaceChildren();changedThought=false;
  if(!reader.open)reader.showModal();
@@ -23,7 +17,11 @@ reader.oncancel=e=>{e.preventDefault();closeReading()};
 window.addEventListener('beforeunload',e=>{if(changedThought){e.preventDefault();e.returnValue=''}});
 function bookBtn(text,click){return el('button',{class:'ghost',on:{click}},text)}
 function cleanBook(text){
- return splitFM(text).body.replace(/^\x60\x60\x60[^\n]*\n[\s\S]*?^\x60\x60\x60.*$/gm,'').replace(/<%[\s\S]*?%>/g,'').replace(/\n{3,}/g,'\n\n').trim();
+ return splitFM(text).body.replace(/^\x60\x60\x60[^\n]*\n[\s\S]*?^\x60\x60\x60.*$/gm,'').replace(/<%[\s\S]*?%>/g,'')
+ // только для чтения: убираем разметку и пустые заготовки
+ .replace(/^\s*\|[\s|:\-\d]*\|\s*$/gm,'').replace(/^\s*\|(.*)\|\s*$/gm,(_,r)=>r.split('|').map(c=>c.trim()).filter(Boolean).join(' · '))
+ .replace(/^(\s*)- \[[xX]\] +(?=\S)/gm,'$1✓ ').replace(/^(\s*)- \[ \] +(?=\S)/gm,'$1○ ').replace(/^\s*- (\[ \])?\s*$/gm,'')
+ .replace(/^#{1,6} +/gm,'').replace(/\*\*/g,'').replace(/\n{3,}/g,'\n\n').trim();
 }
 const bookName=p=>p.split('/').pop().slice(0,-3);
 function connectBook(){
@@ -98,14 +96,41 @@ function newThought(initial=''){
  try{
  if(!await dbx.write(path,text,null)){msg.textContent='Файл не создан. Проверь, свободно ли название.';return}
  changedThought=false;page.replaceChildren(el('p',{},'Мысль сохранена. После синхронизации она появится в Obsidian.'),bookBtn('Открыть идеи',()=>bookIndex()));
- $('#thoughts-today').prepend(bookBtn(name,()=>readBook([path],0,0)));
+ loadNotesPage(true);
  }catch(e){msg.textContent=e.message}finally{writingThought=false;field.disabled=false}
  };
 }
 $('#back-days').onclick=()=>bookIndex(3);
+$('#all-ideas').onclick=()=>bookIndex();
 $('#new-thought').onclick=()=>newThought();
-$('#index-thought').onclick=$('#lib-index').onclick=()=>bookIndex();
-$('#logout').addEventListener('click',()=>$('#thoughts-today').replaceChildren());
+
+// ===== Раздел «Записи»: последние дни, последние мысли и общий поиск =====
+let noteFiles=null;
+const dayName=s=>{const d=parseDate(s);if(!d)return s;const t=fmtDate(d,'dddd, D MMMM');return t[0].toUpperCase()+t.slice(1)+(d.getFullYear()===new Date().getFullYear()?'':' '+d.getFullYear())};
+const openRow=(items,j,i)=>el('button',{class:'open-row',on:{click:()=>readBook(items,j,i)}},i===3?dayName(bookName(items[j])):bookName(items[j]));
+async function loadNotesPage(force){
+ if(!LS.get('tok',null)){for(const id of ['last-days','last-ideas'])$('#'+id).replaceChildren(noData());return}
+ if(noteFiles&&!force)return;
+ try{
+ const [days,ideas,topics,essays]=await Promise.all([P.daily,...knowledge].map(p=>dbx.list(p,false).then(fs=>fs.filter(f=>/\.md$/i.test(f.path)))));
+ const dayPaths=days.map(f=>f.path).filter(p=>/^\d\d\.\d\d\.\d{4}$/.test(bookName(p))).sort((a,b)=>parseDate(bookName(b))-parseDate(bookName(a)));
+ const ideaPaths=ideas.sort((a,b)=>b.time.localeCompare(a.time)).map(f=>f.path);
+ noteFiles={3:dayPaths,0:ideaPaths,1:topics.map(f=>f.path),2:essays.map(f=>f.path)};
+ const fill=(id,list,i,empty)=>$('#'+id).replaceChildren(...(list.length?list.slice(0,6).map((_,j)=>openRow(list,j,i)):[el('p',{class:'muted'},empty)]));
+ fill('last-days',dayPaths,3,'Записей пока нет.');fill('last-ideas',ideaPaths,0,'Мыслей пока нет.');
+ findNotes();
+ }catch(e){if(!noteFiles)for(const id of ['last-days','last-ideas'])$('#'+id).replaceChildren(el('p',{class:'muted'},navigator.onLine?e.message:'Нет интернета'))}
+}
+function findNotes(){
+ const q=$('#find-note').value.trim().toLowerCase();$('#found-card').classList.toggle('hidden',!q);
+ if(!q)return;
+ const groups=[['День',3,noteFiles?.[3]],['Мысль',0,noteFiles?.[0]],['Тема',1,noteFiles?.[1]],['Эссе',2,noteFiles?.[2]],['Книга или фильм',0,(state.lib||[]).map(x=>x.path).filter(Boolean)]];
+ const rows=groups.flatMap(([kind,i,list])=>(list||[]).filter(p=>bookName(p).toLowerCase().includes(q)).map(p=>{const b=openRow([p],0,i);b.append(el('small',{},kind));return b}));
+ $('#found').replaceChildren(...rows.slice(0,40));
+ if(!rows.length)$('#found').append(el('p',{class:'muted'},noteFiles?'Ничего не найдено.':'Загрузка…'));
+}
+$('#find-note').oninput=findNotes;
+document.addEventListener('section',e=>{if(e.detail==='notes')loadNotesPage()});
 
 /* В указателе можно переходить по связям между заметками. */
 async function openReference(target,back){

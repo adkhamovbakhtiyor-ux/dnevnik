@@ -1,14 +1,11 @@
 (()=>{
-let scheduleText='';
 const dirtyCards=new Set();
-const sections=['Распорядок','Цели','Спорт','Проекты'];
 const folders=['05 Дисциплина/Распорядок.md','02 Цели','05 Дисциплина/Тренировки','04 Проекты'];
 const levels={week:'Неделя',month:'Месяц',year:'Год','5y':'5 лет','10y':'10 лет'};
 const panel=$('#section-body'), tabs=$('#section-tabs');
-let sectionId=0, requestId=0, busy=false;
+let sectionId=1, requestId=0, busy=false;
 panel.oninput=e=>dirtyCards.add(e.target.closest('.card'));
 window.addEventListener('beforeunload',e=>{if(dirtyCards.size){e.preventDefault();e.returnValue=''}});
-setInterval(()=>{if(sectionId===0&&scheduleText&&!document.hidden)panel.replaceChildren(schedule(scheduleText))},30000);
 function meta(text){
   const {fm,body}=splitFM(text);
   const data={};
@@ -37,32 +34,6 @@ async function filesUnder(folder){
   }while(cursor);
   return result;
 }
-function schedule(text,now=new Date()){
-  const weekends=fmList(splitFM(text).fm,'weekend').map(x=>x.toLowerCase().slice(0,2));
-  const days=['вс','пн','вт','ср','чт','пт','сб'];
-  const weekend=i=>(weekends.length?weekends:['вс']).includes(days[(now.getDay()+i+7)%7]);
-  const mins=s=>{const [h,m]=s.split(':').map(Number);return 60*h+m};
-  const time=now.getHours()*60+now.getMinutes(), rows=[];
-  for(const offset of [-1,0,1]){
-    const block=text.split(/^##\s+/m).slice(1).find(x=>weekend(offset)?/^выход/i.test(x):/^будн/i.test(x));
-    for(const t of tables(block||''))for(const [,name,a,b] of t.rows){
-      if(!name||!a||!b)continue;
-      const start=mins(a)+1440*offset;
-      let end=mins(b)+1440*offset;
-      if(end<=start)end+=1440;
-      if(Number.isFinite(start+end))rows.push({name,a,b,start,end,offset,current:start<=time&&time<end});
-    }
-  }
-  rows.sort((a,b)=>a.start-b.start);
-  const next=rows.find(r=>r.start>time);
-  const card=el('div',{class:'card'},el('h2',{},weekend(0)?'Выходной':'Будний день'));
-  if(next)card.append(el('p',{class:'muted'},'Далее'+(next.offset?' завтра':'')+' в '+next.a+' · '+next.name));
-  for(const r of rows.filter(r=>!r.offset||r.current)){
-    card.append(el('div',{class:'slot'+(r.current?' current':'')},el('span',{},r.a+' – '+r.b),el('strong',{},(r.current?'Сейчас · ':'')+r.name)));
-  }
-  if(!rows.some(r=>!r.offset))card.append('На сегодня нет записей');
-  return card;
-}
 function action(label,fn){
   const btn=el('button',{},label), msg=el('div',{role:'status',class:'muted'});
   btn.onclick=async()=>{
@@ -83,11 +54,6 @@ function recordCard(path,file){
   const {data:d,body}=meta(file.text);
   const name=path.split('/').pop().slice(0,-3);
   const card=el('div',{class:'card'},el('h2',{},name));
-  if(sectionId===2){
-    if(!d.sport)return;
-    card.append([d.day,d.sport,d.km&&d.km+' км',d.m&&d.m+' м',d.min&&d.min+' мин'].filter(Boolean).join(' · '));
-    return card;
-  }
   const goal=sectionId===1;
   if((goal?!levels[d.level]:!d.area)||['done','dropped','archived'].includes(d.status))return;
   const root=dbx.root();
@@ -101,7 +67,7 @@ function recordCard(path,file){
     },async()=>{throw Error('Файл больше не найден')});
     previous=updated;
   }
-  card.append(el('p',{class:'muted'},[goal?levels[d.level]:d.area,(d.goal||d.parent||'').replace(/[\[\]]/g,''),d.deadline&&'До '+d.deadline].filter(Boolean).join(' · ')));
+  card.append(el('p',{class:'muted'},[goal?levels[d.level]:d.area,(d.goal||d.parent||'').replace(/[\[\]]/g,''),d.deadline&&'До '+(parseDate(d.deadline)?dmy(parseDate(d.deadline)):d.deadline)].filter(Boolean).join(' · ')));
   if(goal){
     const slider=el('input',{type:'range',min:0,max:100,value:Number(d.progress)||0,'aria-label':'Прогресс цели'});
     const percent=el('strong',{},slider.value+'%');
@@ -203,69 +169,33 @@ function createForm(i){
 }
 
 
-function sportForm(){
-  const root=dbx.root(), type=el('select',{'aria-label':'Вид спорта'},...['бег','плавание','зал'].map(x=>el('option',{},x)));
-  const date=el('input',{type:'date',value:iso(new Date())});
-  const minutes=el('input',{type:'number',min:1,placeholder:'Минуты'});
-  const distance=el('input',{inputmode:'decimal'});
-  const unit=el('span');
-  type.onchange=()=>{distance.value='';distance.hidden=type.value==='зал';unit.textContent=distance.hidden?'':type.value==='бег'?'Километры':'Метры'};
-  type.onchange();
-  const card=el('div',{class:'card'},el('h2',{},'Новая тренировка'),type,el('label',{},'Дата',date),el('label',{},'Длительность, мин',minutes),el('label',{},unit,distance));
-  card.append(action('Записать тренировку',async()=>{
-    if(root!==dbx.root()||!LS.get('tok',null))throw Error('Откройте раздел заново');
-    const d=parseDate(date.value), kind=type.value, val=distance.value.trim().replace(',','.'), min=minutes.value;
-    if(!d||!(/^[1-9]\d*$/.test(min))||(val&&(!/^\d+(\.\d+)?$/.test(val)||+val<=0)))throw Error('Проверьте дату, минуты и дистанцию');
-    const day=dmy(d),base=day+' '+kind[0].toUpperCase()+kind.slice(1);
-    for(let i=1;i<=30;i++){
-      const title=base+(i===1?'':' '+i),path=folders[2]+'/'+title+'.md';
-      const text=['---','day: '+iso(d),'sport: '+kind,'km: '+(kind==='бег'?val:''),'m: '+(kind==='плавание'?val:''),'min: '+min,'feeling:','tags:','  - тренировка','---','# '+title,'День: [['+P.daily+'/'+day+'|'+day+']]','',kind==='зал'?'## Упражнения\n':'','## Как прошло','','## Заметки',''].join('\n');
-      if(await dbx.write(path,text,null)){
-        minutes.value=distance.value='';dirtyCards.delete(card);
-        if(card.isConnected){panel.querySelector('.empty')?.remove();card.after(recordCard(path,{text}))}
-        return;
-      }
-      if(!await dbx.read(path))throw Error('Проверьте папку тренировок');
-    }
-    throw Error('Не удалось выбрать имя файла');
-  }));
-  return card;
-}
 async function loadSection(i){
   if(busy)return;
   if(dirtyCards.size&&!confirm('Сбросить несохранённые изменения в разделе?'))return;
-  dirtyCards.clear();scheduleText='';
+  dirtyCards.clear();
   sectionId=i;const id=++requestId;
-  [...tabs.children].forEach((b,j)=>b.classList.toggle('ghost',j!==i));
+  [...tabs.children].forEach(b=>b.classList.toggle('on',Number(b.dataset.i)===i));
   if(!LS.get('tok',null)){panel.replaceChildren('Подключите Dropbox в «Настройках»');return}
   panel.replaceChildren('Загрузка…');
   try{
     const folder=folders[i];
-    if(i===0){
-      const f=await dbx.read(folder);
-      if(!f)throw Error('Распорядок не найден');
-      if(id===requestId)panel.replaceChildren(schedule(scheduleText=f.text));
-      return;
-    }
     let paths=await filesUnder(folder);
     if(id!==requestId)return;
-    if(i===2)paths.sort((a,b)=>(parseDate(b.split('/').pop().slice(0,10))||0)-(parseDate(a.split('/').pop().slice(0,10))||0));
     const cards=[];
     for(let j=0;j<paths.length;j+=4){
       const batch=paths.slice(j,j+4);
       const entries=await Promise.all(batch.map(p=>dbx.read(p)));
       if(id!==requestId)return;
       entries.forEach((f,k)=>{if(f){const c=recordCard(batch[k],f);if(c)cards.push(c)}});
-      if(i===2&&cards.length>=20)break;
     }
-    const label=['','Открытые цели','Последние тренировки · до 20','Текущие проекты'][i];
-    panel.replaceChildren(...(i===2?[sportForm()]:[createForm(i)]),el('h2',{},label),...cards.slice(0,i===2?20:cards.length));
+    const label=i===1?'Открытые цели':'Текущие проекты';
+    panel.replaceChildren(createForm(i),el('h2',{class:'lbl'},label),...cards);
     if(!cards.length)panel.append(el('p',{class:'muted empty'},'Записей пока нет'));
   }catch(e){if(id===requestId)panel.replaceChildren(e.message)}
 }
-sections.forEach((name,i)=>tabs.append(el('button',{class:'ghost',on:{click:()=>loadSection(i)}},name)));
+for(const [i,name] of [[1,'Цели'],[3,'Проекты']])tabs.append(el('button',{'data-i':i,on:{click:()=>loadSection(i)}},name));
 $('#reload-section').onclick=()=>loadSection(sectionId);
-function resetSections(){scheduleText="";dirtyCards.clear();requestId++;panel.replaceChildren()}
+function resetSections(){dirtyCards.clear();requestId++;panel.replaceChildren()}
 $('#logout').addEventListener('click',resetSections);
 $('#vault-path').addEventListener('change',resetSections);
 
@@ -329,7 +259,7 @@ function drawDay(text,date,path,exists){
   const source=dbx.path(path); const {fields}=dayFields(text), readers={}, tasks=[];
   journal.replaceChildren();
   edited=false;
-  journal.hidden=false;document.getElementById("fold-day").textContent="Свернуть";$('#fold-day').hidden=false;$('#open-day').textContent='Обновить день';
+  journal.hidden=false;document.getElementById("fold-day").textContent="Свернуть";$('#fold-day').hidden=false;$('#open-day').textContent='Открыть заново';
   journal.oninput=()=>{edited=true;journalMsg.textContent='Есть несохранённые изменения'};
   const heading=t=>journal.append(el('h3',{},t));
   function control(k,label,options){
@@ -435,13 +365,13 @@ $('#open-day').onclick=async()=>{
 window.addEventListener('beforeunload',e=>{if(edited){e.preventDefault();e.returnValue=''}});
 
 
-$('#planner').addEventListener('toggle',()=>{if($('#planner').open&&!panel.childNodes.length)loadSection(1)});
+document.addEventListener('section',e=>{if(e.detail==='goals'&&!panel.childNodes.length)loadSection(sectionId)});
 $('#fold-day').onclick=()=>{
   journal.hidden=!journal.hidden;
   $('#fold-day').textContent=journal.hidden?'Развернуть':'Свернуть';
   $('#open-day').hidden=journal.hidden;
 };
-function clearEditor(){$('#fold-day').hidden=true;$('#open-day').hidden=false;$('#open-day').textContent='Открыть день';edited=false;journal.replaceChildren();journalMsg.textContent=''}
+function clearEditor(){$('#fold-day').hidden=true;$('#open-day').hidden=false;$('#open-day').textContent='Весь день подробно';edited=false;journal.replaceChildren();journalMsg.textContent=''}
 $('#logout').addEventListener('click',clearEditor);
 $('#vault-path').addEventListener('change',clearEditor);
 })();

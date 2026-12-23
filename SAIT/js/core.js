@@ -16,7 +16,7 @@ const P = {
   sources: '06 Академия/Источники',
 };
 const TASKS_RE = /^#{2,4}\s.*Задачи дня/, NOTES_RE = /^#{2,4}\s.*Заметки дня/;
-const SPORTS = [['бег', '🏃 Бег'], ['плавание', '🏊 Плавание'], ['зал', '🏋️ Зал']];
+const SPORTS = [['бег', 'Бег'], ['плавание', 'Плавание'], ['зал', 'Зал']];
 const KINDS = { 'Книга': 'Книги', 'Фильм': 'Фильмы', 'Сериал': 'Сериалы' };
 const STATUSES = ['в планах', 'в процессе', 'готово'];
 const LEDGER_HEADER = '| Дата | Счёт | Вид | Сумма | Валюта | Категория | Комментарий |\n| :--: | ---- | ---- | ----: | :----: | --------- | ----------- |';
@@ -24,7 +24,7 @@ const LEDGER_HEADER = '| Дата | Счёт | Вид | Сумма | Валют�
 const $ = (s) => document.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'on') for (const [ev, fn] of Object.entries(v)) e.addEventListener(ev, fn); else if (k === 'class') e.className = v; else e.setAttribute(k, v); } for (const k of kids) e.append(k); return e; };
 const LS = { get: (k, d) => { try { const v = localStorage.getItem('md_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => localStorage.setItem('md_' + k, JSON.stringify(v)) };
-function toast(t) { const x = $('#toast'); x.textContent = t; x.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => x.style.display = 'none', 2600); }
+function toast(t) { const x = $('#toast'); (document.querySelector('dialog[open]') || document.body).append(x); x.textContent = t; x.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => x.style.display = 'none', 2600); }
 
 // ===== Даты =====
 const pad = (n) => String(n).padStart(2, '0');
@@ -110,7 +110,7 @@ const dbx = {
     if (r.status === 409) return out;
     for (;;) {
       if (!r.ok) throw new Error('Dropbox ' + r.status);
-      const j = await r.json(); for (const e of j.entries) if (e['.tag'] === 'file') out.push({ path: e.path_display.split('/').slice(depth).join('/'), rev: e.rev });
+      const j = await r.json(); for (const e of j.entries) if (e['.tag'] === 'file') out.push({ path: e.path_display.split('/').slice(depth).join('/'), rev: e.rev, time: e.server_modified || '' });
       if (!j.has_more) return out;
       r = await dbx.rpc('list_folder/continue', { cursor: j.cursor });
     }
@@ -280,6 +280,7 @@ const cleanName = (s) => String(s).replace(/[\\/:*?"<>|#^\[\]]/g, ' ').replace(/
 const dayEdit = (op) => op.type === 'task' ? (t) => sectionAppend(t, TASKS_RE, '### 2. Задачи дня', '- [ ] ' + op.text)
   : op.type === 'taskToggle' ? (t) => toggleTask(t, op.text, op.done)
   : op.type === 'note' ? (t) => sectionAppend(t, NOTES_RE, '### 3. Заметки дня', '- ' + op.text)
+  : op.type === 'mood' ? (t) => setFmScalar(t, 'mood', op.value)
   : op.type === 'habits' ? (t) => setFmList(t, 'habits_done', op.list) : null;
 
 function trainingNote(op, name) {
@@ -345,7 +346,7 @@ async function flush() {
       if (op.type === 'habits' && q.some((x, i) => i > 0 && x.type === 'habits' && x.date === op.date)) { q.shift(); queue.save(q); continue; }
       await apply(op); q = queue.all(); q.shift(); queue.save(q);
     }
-    setStatus('✓ синхронизировано');
+    setStatus('✓');
   } catch (e) { setStatus('⏳ не отправлено: ' + (navigator.onLine ? e.message : 'нет интернета')); }
   finally { flushing = false; }
 }
@@ -361,10 +362,17 @@ const pendingFor = (date, text) => queue.all().filter((o) => o.date === date && 
 const last = (n) => { const a = []; const t = new Date(); t.setHours(12, 0, 0, 0); for (let i = n - 1; i >= 0; i--) { const d = new Date(t); d.setDate(t.getDate() - i); a.push(d); } return a; };
 const monday = (d) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 const noData = () => el('p', { class: 'muted' }, LS.get('tok', null) ? 'Загрузка…' : 'Подключите Dropbox в разделе «Настройки».');
+// Кнопки вместо выпадающего списка; выбранное значение лежит в .value
+function chips(values, value, onPick) {
+  const box = el('div', { class: 'chips' });
+  const set = (v) => { box.value = v; for (const b of box.children) { const on = b.textContent === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } };
+  values.forEach((v) => box.append(el('button', { type: 'button', on: { click: () => { set(v); if (onPick) onPick(v); } } }, v)));
+  set(value); return box;
+}
 function inputRow(ph, onAdd) {
-  const i = el('input', { placeholder: ph }); const go = () => { const v = i.value.trim(); if (!v) return; onAdd(v.replace(/\n/g, ' ')); i.value = ''; };
+  const i = el('input', { placeholder: ph, 'aria-label': ph }); const go = () => { const v = i.value.trim(); if (!v) return; onAdd(v.replace(/\n/g, ' ')); i.value = ''; };
   i.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-  return el('div', { class: 'row', style: 'margin-top:8px;flex-wrap:nowrap' }, i, el('button', { type: 'button', on: { click: go } }, 'Добавить'));
+  return el('div', { class: 'row', style: 'flex-wrap:nowrap;margin-top:8px' }, i, el('button', { type: 'button', on: { click: go } }, 'Добавить'));
 }
 function dayOp(op) { const today = iso(new Date()); op.date = today; state.dayText = dayEdit(op)(state.dayText || ''); LS.set('c_day', state.dayText); push(op); renderDay(); }
 const cols = (vals, labels, cls, fmt) => { const max = Math.max(1, ...vals); return el('div', { class: 'cols' }, ...vals.map((v, i) => el('div', { title: fmt ? fmt(v) : String(v) }, el('span', {}, v ? (fmt ? fmt(v) : String(v)) : ''), el('i', { class: cls || '', style: `height:${Math.round(v / max * 60)}px` }), labels[i]))); };

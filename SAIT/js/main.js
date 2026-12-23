@@ -6,42 +6,36 @@ function renderMore() {
   showQueue(); renderSettings();
 }
 
-
-
-const moneyGroups=[['summary-total','cash-flow','recent'],['ledger-list'],['balances','invoices','fund'],['budgets','month','analysis']];
-function financeTab(i){
- document.querySelectorAll('.money-nav button').forEach((b,j)=>{b.classList.toggle('on',i===j);b.setAttribute('aria-pressed',i===j)});
- moneyGroups.forEach((group,j)=>group.forEach(id=>$('#'+id).closest('.card').hidden=i!==j));
- $('.cash-actions').hidden=i>1;
+// ===== Деньги: обзор, история, анализ =====
+function financeTab(i) {
+  document.querySelectorAll('.money-nav button').forEach((b, j) => { b.classList.toggle('on', i === j); b.setAttribute('aria-pressed', i === j); });
+  document.querySelectorAll('[data-money]').forEach((x) => x.classList.toggle('hidden', +x.dataset.money !== i));
 }
-document.querySelectorAll('.money-nav button').forEach((b,i)=>b.onclick=()=>{financeTab(i);window.scrollTo(0,0)});
+document.querySelectorAll('.money-nav button').forEach((b, i) => b.onclick = () => financeTab(i));
 financeTab(0);
-$('#all-ops').onclick=()=>{resetHistory();financeTab(1);window.scrollTo(0,0)};
-const entry=$('#entry');
-function openEntry(income){
- const form=$('#money-form'),buttons=form.querySelectorAll('.seg button');
- if(!buttons.length)return;
- const target=buttons[Number(income)];
- if(!target.classList.contains('on')){
-   if(form.dataset.dirty&&!confirm('Сменить тип операции и сбросить выбранную категорию? Сумма и комментарий сохранятся.'))return;
-   target.click();
- }
- entry.showModal();form.querySelector('input').focus();
-}
-$('#expense').onclick=()=>openEntry(false);
-$('#income').onclick=()=>openEntry(true);
-$('#dismiss').onclick=()=>entry.close();
-document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{
- if(b.dataset.add==='money'){show('money');financeTab(0);openEntry(false);return}
- const field=$('#'+b.dataset.add+' input');
- field.focus({preventScroll:true});field.scrollIntoView({block:'center'});
-});
-$('#money-form').addEventListener('input',e=>e.currentTarget.dataset.dirty='1');
+$('#all-ops').onclick = () => { resetHistory(); financeTab(1); window.scrollTo(0, 0); };
+
+// ===== Быстрая запись =====
+function openSheet(id) { document.querySelectorAll('dialog.sheet[open]').forEach((d) => d.close()); $('#' + id).showModal(); }
+function openEntry(income) { $('#entry-title').textContent = income ? 'Доход' : 'Расход'; renderMoneyForm($('#money-form'), income); openSheet('entry'); $('#money-form input').focus(); }
+let saveText = null;
+function openText(title, ph, save) { $('#text-title').textContent = title; const i = $('#text-value'); i.value = ''; i.placeholder = ph; saveText = save; openSheet('dlg-text'); i.focus(); }
+$('#text-form').onsubmit = (e) => { e.preventDefault(); const v = $('#text-value').value.trim(); if (!v) return; saveText(v); $('#dlg-text').close(); toast('Записано'); };
+$('#rec-expense').onclick = () => openEntry(false);
+$('#rec-income').onclick = () => openEntry(true);
+$('#rec-more').onclick = () => openSheet('dlg-more');
+$('#rec-task').onclick = () => openText('Новая задача', 'Что нужно сделать', (v) => dayOp({ type: 'task', text: v }));
+$('#rec-note').onclick = () => openText('Заметка дня', 'Что запомнилось', (v) => dayOp({ type: 'note', text: v }));
+$('#rec-thought').onclick = () => { $('#dlg-more').close(); newThought(); };
+document.querySelectorAll('[data-sheet]').forEach((b) => b.onclick = () => openSheet(b.dataset.sheet));
+document.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => b.closest('dialog').close());
 // ===== Навигация и запуск =====
-const TITLES = { today: 'Сегодня', money: 'Финансы', sport: 'Спорт', library: 'Библиотека', more: 'Настройки' };
-function show(v) { for (const k of Object.keys(TITLES)) $('#v-' + k).classList.toggle('hidden', k !== v); document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); $('#title').textContent = TITLES[v]; if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); if (v === 'more') renderMore();
+const TITLES = { today: 'Сегодня', money: 'Деньги', goals: 'Цели', notes: 'Записи', more: 'Настройки' };
+const OLD = { sport: 'goals', library: 'notes' }; // адреса разделов до переделки
+const titleOf = (v) => { if (v !== 'today') return TITLES[v]; const t = fmtDate(new Date(), 'dddd, D MMMM'); return t[0].toUpperCase() + t.slice(1); };
+function show(v) { for (const k of Object.keys(TITLES)) $('#v-' + k).classList.toggle('hidden', k !== v); document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); $('#title').textContent = titleOf(v); if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); if (v === 'more') renderMore();
 document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-window.scrollTo(0,0); }
+document.dispatchEvent(new CustomEvent('section', { detail: v })); window.scrollTo(0,0); }
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => show(b.dataset.v)));
 $('#app-key').addEventListener('change', (e) => LS.set('appKey', e.target.value.trim()));
 $('#vault-path').addEventListener('change', (e) => LS.set('vault', e.target.value.trim() || DEFAULT_VAULT));
@@ -50,7 +44,7 @@ $('#logout').addEventListener('click', () => { localStorage.removeItem('md_tok')
 $('#flush').addEventListener('click', flush);
 $('#test').addEventListener('click', async () => { try { const f = await dbx.read(P.hub); toast(f ? '✓ Хранилище найдено' : 'Не нашёл «' + P.hub + '». Проверьте папку хранилища'); } catch (e) { toast(e.message); } });
 window.addEventListener('online', flush);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { flush(); refresh(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (!$('#v-today').classList.contains('hidden')) $('#title').textContent = titleOf('today'); flush(); refresh(); } });
 
 function renderAll() { renderToday(); renderHabitGrid(); renderFinance(); renderSport(); renderLibrary(); }
 let refreshing = false;
@@ -58,7 +52,7 @@ async function refresh() {
   if (!LS.get('tok', null) || refreshing) return; refreshing = true;
   try {
     setStatus('↻');
-    const jobs = [[loadHabits, () => { renderToday(); renderHabitGrid(); }], [loadSchedule, renderSchedule], [loadFinance, renderFinance], [loadSport, () => { renderSport(); renderTodaySport(); }], [loadLibrary, renderLibrary]];
+    const jobs = [[loadHabits, () => { renderToday(); renderHabitGrid(); }], [loadSchedule, renderSchedule], [loadFinance, renderFinance], [loadSport, renderSport], [loadLibrary, renderLibrary]];
     const res = await Promise.allSettled(jobs.map(([load, draw]) => load().then(draw)));
     const bad = res.find((r) => r.status === 'rejected');
     if (bad) setStatus(navigator.onLine ? '⚠ ' + bad.reason.message : 'офлайн'); else if (!queue.all().length) setStatus('✓');
@@ -69,7 +63,8 @@ async function refresh() {
   const q = new URLSearchParams(location.search);
   if (q.get('code')) { try { await dbx.finish(q.get('code')); toast('Dropbox подключён'); } catch (e) { toast(e.message); } history.replaceState(null, '', location.pathname + '#today'); }
   else if (q.get('error')) { toast('Dropbox: ' + (q.get('error_description') || q.get('error'))); history.replaceState(null, '', location.pathname + '#more'); }
-  show((location.hash.slice(1) in TITLES) ? location.hash.slice(1) : (LS.get('tok', null) ? 'today' : 'more'));
+  const want = OLD[location.hash.slice(1)] || location.hash.slice(1);
+  show((want in TITLES) ? want : (LS.get('tok', null) ? 'today' : 'more'));
   renderSportForm(); renderLibForm(); renderAll(); renderMore();
   await flush(); await refresh();
 })();

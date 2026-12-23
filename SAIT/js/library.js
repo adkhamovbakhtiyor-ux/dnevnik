@@ -16,8 +16,9 @@ function renderLibForm() {
     const t = cleanName(title.value); if (!t) { toast('Впишите название'); title.focus(); return; }
     const op = { type: 'source', kind: kind.value, title: t, author: author.value.trim(), status: status.value, rating: status.value === 'готово' ? rating.value : '' };
     push(op); (state.lib ||= []).unshift({ path: '', title: t, kind: op.kind, author: op.author, status: op.status, rating: op.rating }); LS.set('c_lib', state.lib);
-    title.value = ''; author.value = ''; rating.value = ''; renderLibrary(); toast('Добавлено в библиотеку');
+    title.value = ''; author.value = ''; rating.value = ''; renderLibrary(); $('#dlg-lib').close(); toast('Добавлено в библиотеку');
   } } }, 'Добавить');
+  save.className = 'big';
   $('#lib-form').replaceChildren(el('div', { class: 'grid2' }, kind, status), el('div', { style: 'margin-top:8px' }, title), el('div', { class: 'grid2', style: 'margin-top:8px' }, author, rating), save);
 }
 function renderLibrary() {
