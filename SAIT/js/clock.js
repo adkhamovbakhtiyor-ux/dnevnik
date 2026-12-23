@@ -24,19 +24,20 @@ async function loadWeather() {
 }
 const wxNow = () => wx && wx.hours.filter((h) => h.t <= Date.now() && Date.now() - h.t < 36e5).pop();
 
-const left = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} ч ${pad(m)} мин` : `${pad(m)}:${pad(s % 60)}`; };
+const left = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}:${pad(m)}` : `${pad(m)}:${pad(s % 60)}`; };
 const put = (id, text) => { const e = $(id); if (e.textContent !== text) e.textContent = text; };
+const ring = (id, part) => $(id).style.setProperty('--p', Math.round(Math.min(1, Math.max(0, part)) * 1000) / 10 + '%');
+// Три круга: время (кольцо показывает секунды), погода, отсчёт (кольцо показывает, сколько дела прошло или последний час до него)
 function tickClock() {
   const now = Date.now(); const { current, next } = dayPlan(now); const w = wxNow();
-  put('#ck-time', hm(now)); put('#ck-date', fmtDate(new Date(now), 'dddd, D MMMM'));
-  $('#ck-weather').hidden = !w;
-  if (w) { put('#ck-temp', deg(w.temp)); put('#ck-sky', WX_TEXT[w.kind]); const i = $('#ck-icon'); if (i.dataset.kind !== w.kind) { i.dataset.kind = w.kind; i.replaceChildren(wxIcon(w.kind)); } }
-  const nextText = next ? `${next.name} ${new Date(next.a).getDate() === new Date(now).getDate() ? '' : 'завтра '}в ${next.start}` : '';
-  $('#ck-plan').hidden = !current && !next;
-  put('#ck-label', current ? `${current.name}, до конца` : next ? 'До следующего дела' : '');
-  put('#ck-left', current ? left(current.b - now) : next ? left(next.a - now) : '');
-  put('#ck-next', next ? 'Дальше: ' + nextText : '');
-  $('#ck-bar').style.width = (current ? (now - current.a) / (current.b - current.a) * 100 : 0) + '%'; $('#ck-bar').parentElement.hidden = !current;
+  put('#ck-time', hm(now)); put('#ck-date', fmtDate(new Date(now), 'D MMMM')); ring('#dl-time', new Date(now).getSeconds() / 60);
+  put('#ck-temp', w ? deg(w.temp) : '–'); put('#ck-sky', w ? WX_TEXT[w.kind] : 'нет погоды');
+  const i = $('#ck-icon'), kind = w ? w.kind : 'cloudy'; if (i.dataset.kind !== kind) { i.dataset.kind = kind; i.replaceChildren(wxIcon(kind)); }
+  put('#ck-label', current ? 'до конца' : next ? 'до дела' : '');
+  put('#ck-left', current ? left(current.b - now) : next ? left(next.a - now) : '–');
+  const tomorrow = next && new Date(next.a).getDate() !== new Date(now).getDate();
+  put('#ck-next', current ? current.name : next ? `${next.name} ${tomorrow ? 'завтра ' : ''}в ${next.start}` : 'дел нет');
+  ring('#dl-plan', current ? (now - current.a) / (current.b - current.a) : next ? 1 - (next.a - now) / 36e5 : 0);
   if ($('#dlg-clock').open) put('#big-time', hm(now) + ':' + pad(new Date(now).getSeconds()));
   remind(now);
 }

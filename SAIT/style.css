@@ -33,14 +33,14 @@ fieldset{border:0;padding:0;margin:0}
 .card>h2{margin-bottom:8px}
 .accent{background:var(--acc);color:var(--on)}.accent .muted{color:inherit}
 .accent strong{display:block;font:400 32px/1.25 Prata,serif}
-#clock{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:10px 16px;width:100%;border:0;text-align:left;font-weight:400;font-variant-numeric:tabular-nums}
-#clock span{display:block}#clock small{color:inherit;font-size:15px}#clock b{display:flex;align-items:center;gap:6px;font-weight:400}#clock i{font-style:normal}
-#ck-time{font:400 60px/1.05 Golos,sans-serif!important;letter-spacing:-.02em}#ck-temp{font-size:28px;line-height:1.3}
-#ck-weather{text-align:right;align-self:center}#ck-weather b{justify-content:flex-end}
-#ck-plan{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.3);padding-top:10px}#ck-left{font-size:26px;line-height:1.3;font-weight:600!important}
-.track{height:6px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden;margin:4px 0 6px}#ck-bar{display:block;height:6px;background:var(--on)}
+#clock{display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;gap:6px 8px;width:100%;padding:4px 0 14px;border:0;background:none;color:var(--ink);font-weight:400;font-variant-numeric:tabular-nums}
+.dial{--p:0%;display:grid;place-items:center;width:100px;height:100px;border-radius:50%;padding:5px;background:conic-gradient(var(--acc) var(--p),var(--line) 0)}
+#dl-wx{background:var(--line)}
+.dial>span{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:var(--card)}
+.dial small{font-size:12px;line-height:1.2}.dial b{font-size:25px;line-height:1.2;font-weight:600}
+#clock .cap{font-size:14px;line-height:1.3;text-align:center;color:var(--mut)}
 .wx{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
-#big-time{display:block;font-size:64px;line-height:1.1;font-weight:400;font-variant-numeric:tabular-nums}
+#big-time{display:block;font-size:42px;line-height:1.1;font-weight:400;font-variant-numeric:tabular-nums}
 .hours{display:flex;gap:4px;overflow-x:auto;padding:6px 0 10px}.hours>div{flex:0 0 58px;display:grid;justify-items:center;gap:2px}
 .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.row>button{flex:none}
@@ -106,15 +106,14 @@ input+.row{margin-top:10px}
  .o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.wide{display:none}
 }
 @media(max-width:899px){
- body:not([data-view=today]) #clock{grid-template-columns:auto auto 1fr;align-items:center;padding:8px 14px}
- body:not([data-view=today]) #ck-time{font-size:28px!important}body:not([data-view=today]) #ck-temp{font-size:18px}
- body:not([data-view=today]) #clock :is(#ck-date,#ck-sky,#ck-next,.track){display:none}
- body:not([data-view=today]) #ck-plan{grid-column:auto;border:0;padding:0;text-align:right}
- body:not([data-view=today]) #ck-left{font-size:17px;justify-content:flex-end}body:not([data-view=today]) #ck-label{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body:not([data-view=today]) .dial{width:76px;height:76px;padding:4px}
+ body:not([data-view=today]) .dial b{font-size:18px}body:not([data-view=today]) .dial small{font-size:10px}
+ body:not([data-view=today]) #clock .cap{display:none}body:not([data-view=today]) #clock .wx{width:22px;height:22px}
 }
 @media(min-width:900px){
- #clock{grid-template-columns:auto auto minmax(280px,1fr);gap:40px;align-items:center;padding:16px 22px;margin-bottom:20px}
- #ck-time{font-size:68px!important}#ck-weather{text-align:left}#ck-weather b{justify-content:flex-start}#ck-plan{grid-column:auto;border:0;padding:0}
+ #clock{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px;margin-bottom:20px}
+ #dl-time,#dl-wx,#dl-plan,#clock .cap{grid-row:1}#clock .cap{justify-self:start;text-align:left;font-size:16px}
+ #dl-time{grid-column:1}#ck-date{grid-column:2}#dl-wx{grid-column:3}#ck-sky{grid-column:4}#dl-plan{grid-column:5}#ck-next{grid-column:6}
  body{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
  #side{position:sticky;top:0;height:100vh;border:0;border-right:1px solid var(--line);padding:26px 16px;overflow-y:auto}
  #side .brand{display:block;font-size:24px;padding:0 12px 18px}
@@ -131,4 +130,3 @@ input+.row{margin-top:10px}
  #filters{grid-template-columns:2fr 1fr 1fr 1fr auto}#filters input{grid-column:auto}
  .sheet{width:min(460px,calc(100% - 24px));margin:auto;border-radius:var(--r);padding-bottom:20px}
 }
-body[data-view=today] #ck-date{display:none}

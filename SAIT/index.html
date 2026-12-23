@@ -30,10 +30,11 @@
 <main>
   <header><h1 id="title">Сегодня</h1><span role="status" id="status" class="muted"></span></header>
 
-  <button id="clock" class="accent" aria-label="Часы, погода и дела: открыть подробно">
-    <span><b id="ck-time"></b><small id="ck-date"></small></span>
-    <span id="ck-weather" hidden><b><i id="ck-icon"></i><i id="ck-temp"></i></b><small id="ck-sky"></small></span>
-    <span id="ck-plan" hidden><small id="ck-label"></small><b id="ck-left"></b><span class="track"><i id="ck-bar"></i></span><small id="ck-next"></small></span>
+  <button id="clock" aria-label="Часы, погода и дела: открыть подробно">
+    <span class="dial" id="dl-time"><span><small>Сейчас</small><b id="ck-time"></b></span></span>
+    <span class="dial" id="dl-wx"><span><i id="ck-icon"></i><b id="ck-temp"></b></span></span>
+    <span class="dial" id="dl-plan"><span><small id="ck-label"></small><b id="ck-left"></b></span></span>
+    <span class="cap" id="ck-date"></span><span class="cap" id="ck-sky"></span><span class="cap" id="ck-next"></span>
   </button>
 
   <section id="v-today" class="cols3">
