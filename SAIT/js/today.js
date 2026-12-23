@@ -43,19 +43,25 @@ function renderDay() {
   listWithInput($('#notes'), notes.map((n) => el('div', { class: 'item' }, n)), 'Что запомнилось сегодня', (v) => dayOp({ type: 'note', text: v }));
 }
 const DAY_KEYS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+// Дела вчера, сегодня и завтра с точным временем: дело, которое идёт через полночь, видно и ночью, и утром
+function dayPlan(now = Date.now()) {
+  const s = state.sched; const items = []; let today = [];
+  if (s) for (const shift of [-1, 0, 1]) {
+    const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + shift);
+    const list = s.weekend.includes(DAY_KEYS[d.getDay()]) && s.rest.length ? s.rest : s.work;
+    const at = (min) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, min).getTime();
+    const rows = list.map((r) => { const a = toMin(r.start); let b = toMin(r.end); if (a == null || b == null) return null; if (b <= a) b += 1440; return { ...r, a: at(a), b: at(b) }; }).filter(Boolean);
+    if (!shift) today = rows; items.push(...rows);
+  }
+  items.sort((x, y) => x.a - y.a);
+  return { items, today, current: items.filter((r) => r.a <= now && now < r.b).pop(), next: items.find((r) => r.a > now), rest: !!s && s.rest.length > 0 && s.weekend.includes(DAY_KEYS[new Date(now).getDay()]) };
+}
 function renderSchedule() {
-  const box = $('#schedule'), nowBox = $('#now'); const s = state.sched; nowBox.replaceChildren(); if (!s) { box.replaceChildren(noData()); return; }
-  const now = new Date(); const cur = now.getHours() * 60 + now.getMinutes();
-  const kind = (shift) => s.weekend.includes(DAY_KEYS[(now.getDay() + shift + 7) % 7]) && s.rest.length ? s.rest : s.work;
-  // дело, которое идёт через полночь, утром ещё относится ко вчерашнему дню
-  const span = (r) => { const a = toMin(r.start); let b = toMin(r.end); if (a != null && b != null && b <= a) b += 1440; return [a, b]; };
-  const list = kind(0), over = kind(-1).find((r) => { const [a, b] = span(r); return a != null && b != null && cur + 1440 >= a && cur + 1440 < b; });
-  const active = (r) => { const [a, b] = span(r); return a != null && b != null && cur >= a && cur < b; };
-  const current = list.find(active) || over, next = list.find((r) => toMin(r.start) > cur);
-  $('#day-kind').textContent = list === s.rest ? 'Выходной' : 'Будний день';
-  box.replaceChildren(...list.map((r) => { const on = active(r); const [, b] = span(r); return el('div', { class: 'sched' + (on ? ' now' : b != null && cur >= b ? ' past' : '') }, el('b', {}, `${r.start}–${r.end}`), el('span', {}, r.name)); }));
-  if (!list.length) { box.replaceChildren(el('p', { class: 'muted' }, 'Расписания пока нет: добавьте его в разделе «Настройки».')); return; }
-  nowBox.append(...(current ? [el('strong', {}, `Сейчас: ${current.name} до ${current.end}`)] : [el('strong', {}, 'Сейчас свободное время')]), el('div', {}, next ? `Дальше: ${next.name} в ${next.start}` : 'На сегодня больше дел нет'));
+  const box = $('#schedule'); if (!state.sched) { box.replaceChildren(noData()); return; }
+  const now = Date.now(); const { today, current, rest } = dayPlan(now);
+  $('#day-kind').textContent = rest ? 'Выходной' : 'Будний день';
+  box.replaceChildren(...today.map((r) => el('div', { class: 'sched' + (r === current ? ' now' : now >= r.b ? ' past' : '') }, el('b', {}, `${r.start}–${r.end}`), el('span', {}, r.name))));
+  if (!today.length) box.append(el('p', { class: 'muted' }, 'Расписания пока нет: добавьте его в разделе «Настройки».'));
 }
 setInterval(() => { if (!document.hidden) renderSchedule(); }, 60000);
 const sportLine = (x) => `${(SPORTS.find((s) => s[0] === x.sport) || ['', x.sport])[1]}${x.km ? ' · ' + x.km + ' км' : ''}${x.m ? ' · ' + x.m + ' м' : ''}${x.min ? ' · ' + x.min + ' мин' : ''}${x.feeling ? ' · самочувствие ' + x.feeling : ''}`;

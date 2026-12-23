@@ -33,7 +33,7 @@ document.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => b.clo
 const TITLES = { today: 'Сегодня', money: 'Деньги', goals: 'Цели', notes: 'Записи', more: 'Настройки' };
 const OLD = { sport: 'goals', library: 'notes' }; // адреса разделов до переделки
 const titleOf = (v) => { if (v !== 'today') return TITLES[v]; const t = fmtDate(new Date(), 'dddd, D MMMM'); return t[0].toUpperCase() + t.slice(1); };
-function show(v) { for (const k of Object.keys(TITLES)) $('#v-' + k).classList.toggle('hidden', k !== v); document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); $('#title').textContent = titleOf(v); if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); if (v === 'more') renderMore();
+function show(v) { for (const k of Object.keys(TITLES)) $('#v-' + k).classList.toggle('hidden', k !== v); document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); $('#title').textContent = titleOf(v); document.body.dataset.view = v; if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); if (v === 'more') renderMore();
 document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
 document.dispatchEvent(new CustomEvent('section', { detail: v })); window.scrollTo(0,0); }
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => show(b.dataset.v)));
@@ -66,6 +66,7 @@ async function refresh() {
   const want = OLD[location.hash.slice(1)] || location.hash.slice(1);
   show((want in TITLES) ? want : (LS.get('tok', null) ? 'today' : 'more'));
   renderSportForm(); renderLibForm(); renderAll(); renderMore();
+  tickClock(); loadWeather();
   await flush(); await refresh();
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

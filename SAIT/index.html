@@ -30,13 +30,18 @@
 <main>
   <header><h1 id="title">Сегодня</h1><span role="status" id="status" class="muted"></span></header>
 
+  <button id="clock" class="accent" aria-label="Часы, погода и дела: открыть подробно">
+    <span><b id="ck-time"></b><small id="ck-date"></small></span>
+    <span id="ck-weather" hidden><b><i id="ck-icon"></i><i id="ck-temp"></i></b><small id="ck-sky"></small></span>
+    <span id="ck-plan" hidden><small id="ck-label"></small><b id="ck-left"></b><span class="track"><i id="ck-bar"></i></span><small id="ck-next"></small></span>
+  </button>
+
   <section id="v-today" class="cols3">
     <div class="col">
       <div class="card o2"><div class="head"><h2>Задачи</h2><span id="task-count" class="muted"></span></div><div id="tasks"></div></div>
       <div class="card o3"><div class="head"><h2>Привычки</h2><span id="habit-count" class="muted"></span></div><div id="habits"></div></div>
     </div>
     <div class="col">
-      <div id="now" class="accent o1"></div>
       <div class="card o5"><div class="head"><h2>Расписание</h2><span id="day-kind" class="muted"></span></div><div id="schedule"></div></div>
     </div>
     <div class="col">
@@ -91,6 +96,7 @@
   <section id="v-more" class="hidden">
     <p class="muted">Всё, что вы меняете здесь, записывается в те же заметки Obsidian, а правки из Obsidian появляются здесь.</p>
     <div id="settings"></div>
+    <div class="card"><h2>Часы</h2><label for="wx-city">Город для погоды</label><select id="wx-city"></select></div>
     <div class="card">
       <h2>Связь с Obsidian</h2>
       <p class="muted">Сайт пишет прямо в файлы хранилища в Dropbox. Obsidian забирает их при следующей синхронизации.</p>
@@ -111,6 +117,7 @@
   <form id="text-form"><input id="text-value" autocomplete="off" aria-labelledby="text-title"><button class="big">Записать</button></form></dialog>
 <dialog id="dlg-sport" class="sheet" aria-labelledby="sport-title"><div class="head"><h2 id="sport-title">Тренировка</h2><button class="link" data-close>Закрыть</button></div><div id="sport-form"></div></dialog>
 <dialog id="dlg-lib" class="sheet" aria-labelledby="lib-title"><div class="head"><h2 id="lib-title">Книга или фильм</h2><button class="link" data-close>Закрыть</button></div><div id="lib-form"></div></dialog>
+<dialog id="dlg-clock" class="sheet" aria-labelledby="clock-title"><div class="head"><h2 id="clock-title">Часы</h2><button class="link" data-close>Закрыть</button></div><div id="clock-body"></div></dialog>
 <dialog id="reading" aria-labelledby="reading-title"><div class="head"><h2 id="reading-title"></h2><button class="link" id="close-reading">Закрыть</button></div><div id="read-page"></div></dialog>
 <div id="toast" role="status"></div>
 
@@ -123,6 +130,7 @@
 <script src="js/settings.js" defer></script>
 <script src="js/planner.js" defer></script>
 <script src="js/book.js" defer></script>
+<script src="js/clock.js" defer></script>
 <script src="js/main.js" defer></script>
 </body>
 </html>
