@@ -1,11 +1,15 @@
 'use strict';
 // ===== Спорт =====
+const sportLine = (x) => `${(SPORTS.find((s) => s[0] === x.sport) || ['', x.sport])[1]}${x.km ? ' · ' + x.km + ' км' : ''}${x.m ? ' · ' + x.m + ' м' : ''}${x.min ? ' · ' + x.min + ' мин' : ''}${x.feeling ? ' · самочувствие ' + x.feeling : ''}`;
+const PLAN_DAYS = ['День недели', 'Тренировка']; // таблица «План недели» в заметке «Спорт»
 async function loadSport() {
   const hub = await readNote(P.sportHub); const fm = hub ? splitFM(hub.text).fm : null;
   const list = (await readFolder(P.trainings, {}, (text, p) => { const x = splitFM(text).fm;
     return { path: p, name: p.split('/').pop().replace(/\.md$/, ''), day: fmVal(x, 'day'), sport: fmVal(x, 'sport'), km: num(fmVal(x, 'km')), m: num(fmVal(x, 'm')), min: num(fmVal(x, 'min')), feeling: fmVal(x, 'feeling') }; })).filter((x) => x.day);
   for (const op of queue.all()) if (op.type === 'training') list.push({ name: op.date + ' ' + op.sport, day: op.date, sport: op.sport, km: num(op.km), m: num(op.m), min: num(op.min), feeling: op.feeling });
-  state.sport = { goals: { run: num(fmVal(fm, 'goal_run_km_week')), swim: num(fmVal(fm, 'goal_swim_m_week')), gym: num(fmVal(fm, 'goal_gym_week')) }, list: list.sort((a, b) => b.day.localeCompare(a.day)) };
+  const pt = hub ? tables(hub.text).find((t) => t.header[0] === PLAN_DAYS[0]) : null;
+  const plan = Object.fromEntries((pt ? pt.rows : []).map((r) => [r[0].toLowerCase(), r[1] || '']));
+  state.sport = { plan, goals: { run: num(fmVal(fm, 'goal_run_km_week')), swim: num(fmVal(fm, 'goal_swim_m_week')), gym: num(fmVal(fm, 'goal_gym_week')) }, list: list.sort((a, b) => b.day.localeCompare(a.day)) };
   LS.set('c_sport', state.sport);
 }
 function renderSportForm() {
@@ -20,17 +24,20 @@ function renderSportForm() {
   const save = el('button', { type: 'button', style: 'margin-top:10px', on: { click: () => {
     const ex = [...exBox.children].map((r) => [...r.querySelectorAll('input')].map((i) => i.value.trim()));
     const op = { type: 'training', date: date.value || iso(new Date()), sport, km: sport === 'бег' ? km.value : '', m: sport === 'плавание' ? mm.value : '', min: min.value, feeling: feel.value, note: note.value.trim(), ex: sport === 'зал' ? ex : [] };
-    if (!op.min && !op.km && !op.m && !ex.some((r) => r[0])) { toast('Впишите дистанцию, время или упражнения'); return; }
     push(op); (state.sport ||= { goals: {}, list: [] }).list.unshift({ name: '', day: op.date, sport, km: num(op.km), m: num(op.m), min: num(op.min), feeling: op.feeling }); LS.set('c_sport', state.sport);
-    [km, mm, min, note].forEach((i) => (i.value = '')); feel.value = ''; exBox.replaceChildren(); draw(); renderSport(); $('#dlg-sport').close(); toast('Тренировка записана');
+    for (const h of state.habits) if (isSportHabit(h) && !habitDone(h, op.date)) dayOp({ type: 'habit', name: h, on: true }, op.date);
+    [km, mm, min, note].forEach((i) => (i.value = '')); feel.value = ''; exBox.replaceChildren(); draw(); renderSport(); renderTracker(); $('#dlg-sport').close(); toast('Тренировка записана');
   } } }, 'Записать');
-  save.className = 'big'; draw(); box.replaceChildren(seg, fields, save);
+  save.className = 'big'; draw(); box.replaceChildren(seg, el('p', { class: 'muted' }, 'Можно просто нажать «Записать». Время, дистанция и веса по желанию.'), fields, save);
 }
 function renderSport() {
-  const s = state.sport; if (!s) { $('#sport-goals').replaceChildren(noData()); return; }
+  const s = state.sport; if (!s) { for (const id of ['#sport-goals', '#sport-week', '#sport-list', '#sport-growth']) $(id).replaceChildren(noData()); return; }
   const wk = iso(monday(new Date())); const thisWeek = s.list.filter((x) => x.day >= wk);
   const run = thisWeek.filter((x) => x.sport === 'бег').reduce((a, x) => a + x.km, 0), swim = thisWeek.filter((x) => x.sport === 'плавание').reduce((a, x) => a + x.m, 0), gym = thisWeek.filter((x) => x.sport === 'зал').length;
   const goal = (name, v, g, unit) => el('div', { style: 'margin:8px 0' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', {}, name), el('span', { class: 'muted' }, `${Math.round(v * 10) / 10}${g ? ' из ' + g : ''} ${unit}`)), el('div', { class: 'bar' }, el('i', { style: `width:${g ? Math.min(100, v / g * 100) : 0}%;background:var(--acc2)` })));
+  const today = iso(new Date()); const start = monday(new Date());
+  $('#sport-week').replaceChildren(...WD.map((name, i) => { const d = new Date(start); d.setDate(d.getDate() + i); const day = iso(d); const was = s.list.filter((x) => x.day === day); const plan = (s.plan || {})[name];
+    return el('div', { class: 'week-row' + (day === today ? ' today' : '') }, el('b', {}, name), el('span', {}, was.length ? was.map((x) => sportLine({ ...x, feeling: '' })).join(', ') : plan || 'отдых'), el('span', { class: was.length ? 'inc' : 'muted' }, was.length ? '✓ было' : plan && day < today ? 'пропуск' : '')); }));
   $('#sport-goals').replaceChildren(goal('Бег', run, s.goals.run, 'км'), goal('Плавание', swim, s.goals.swim, 'м'), goal('Зал', gym, s.goals.gym, 'раз'));
   const weeks = []; for (let i = 7; i >= 0; i--) { const d = monday(new Date()); d.setDate(d.getDate() - 7 * i); weeks.push(iso(d)); }
   const inWeek = (x, w, j) => x.day >= w && (j === 7 || x.day < weeks[j + 1]); const lbl = weeks.map((w) => w.slice(8) + '.' + w.slice(5, 7));
