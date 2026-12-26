@@ -10,9 +10,12 @@ const P = {
   ledger: '03 Финансы/Учёт',
   budget: '03 Финансы/Бюджет.md',
   invoices: '03 Финансы/Оплаты по счетам.md',
+  plan: '03 Финансы/План расходов.md',
   schedule: '05 Дисциплина/Распорядок.md',
   sportHub: '05 Дисциплина/Спорт.md',
   trainings: '05 Дисциплина/Тренировки',
+  goals: '02 Цели',
+  projects: '04 Проекты',
   sources: '06 Академия/Источники',
 };
 const TASKS_RE = /^#{2,4}\s.*Задачи дня/, NOTES_RE = /^#{2,4}\s.*Заметки дня/;
@@ -256,8 +259,8 @@ const settingsEdit = (op) => (t) => {
 };
 // Прочитать заметку настроек с учётом ещё не отправленных правок
 async function readNote(path) {
-  const f = await dbx.read(path); const ops = queue.all().filter((o) => (o.type === 'set' && o.path === path) || (path === P.invoices && INVOICE_OPS.includes(o.type)));
-  if (!ops.length) return f; const text = ops.reduce((t, o) => (o.type === 'set' ? settingsEdit(o) : invoiceEdit(o))(t), f ? f.text : ''); return { text, rev: f && f.rev };
+  const f = await dbx.read(path); const ops = queue.all().filter((o) => (o.type === 'set' && o.path === path) || (path === P.invoices && INVOICE_OPS.includes(o.type)) || (path === P.plan && o.type === 'plan'));
+  if (!ops.length) return f; const text = ops.reduce((t, o) => (o.type === 'set' ? settingsEdit(o) : o.type === 'plan' ? planEdit(o) : invoiceEdit(o))(t), f ? f.text : ''); return { text, rev: f && f.rev };
 }
 
 // ===== Оплаты по счетам: кто сколько должен заплатить по счёту и сколько уже заплатил =====
@@ -276,11 +279,32 @@ function invoiceEdit(op) {
     return lines.join('\n');
   };
 }
+
+// ===== План расходов: что и когда нужно оплатить. op.action: add, done (с датой next, если расход повторяется), remove =====
+const PLAN_HEADER = ['Что оплатить', 'Сумма', 'Валюта', 'Когда', 'Категория', 'Повтор', 'Оплачено'];
+const planTemplate = () => `# План расходов\nЧто и когда нужно оплатить. Удобнее вести на сайте (раздел «Финансы», «План»): там же оплата записывается расходом в «Учёт».\n\n${tableRow(PLAN_HEADER)}\n| --- | ---: | :--: | :--: | --- | --- | :--: |\n`;
+function planEdit(op) {
+  return (t) => {
+    if (!t.trim()) t = planTemplate();
+    const lines = t.split('\n'); let h = lines.findIndex((l) => /^\|\s*Что оплатить\s*\|/.test(l));
+    if (h < 0) { lines.push('', tableRow(PLAN_HEADER), '| --- | ---: | :--: | :--: | --- | --- | :--: |'); h = lines.length - 2; }
+    let e = h + 2; while (e < lines.length && /^\s*\|/.test(lines[e])) e++;
+    if (op.action === 'add') { lines.splice(e, 0, tableRow([op.name, op.amount, op.cur, op.dateStr, op.cat, op.repeat ? 'каждый месяц' : '', ''])); return lines.join('\n'); }
+    for (let i = h + 2; i < e; i++) {
+      const c = cells(lines[i]); if (c[0] !== op.name || num(c[1]) !== op.amount || c[3] !== op.dateStr || c[6]) continue;
+      if (op.action === 'remove') lines.splice(i, 1);
+      else { while (c.length < 7) c.push(''); if (op.next) c[3] = op.next; else c[6] = 'да'; lines[i] = tableRow(c); }
+      break;
+    }
+    return lines.join('\n');
+  };
+}
 const cleanName = (s) => String(s).replace(/[\\/:*?"<>|#^\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
 const dayEdit = (op) => op.type === 'task' ? (t) => sectionAppend(t, TASKS_RE, '### 2. Задачи дня', '- [ ] ' + op.text)
   : op.type === 'taskToggle' ? (t) => toggleTask(t, op.text, op.done)
   : op.type === 'note' ? (t) => sectionAppend(t, NOTES_RE, '### 3. Заметки дня', '- ' + op.text)
   : op.type === 'mood' ? (t) => setFmScalar(t, 'mood', op.value)
+  : op.type === 'habit' ? (t) => { const list = fmList(splitFM(t).fm, 'habits_done').filter((x) => x !== op.name); return setFmList(t, 'habits_done', op.on ? [...list, op.name] : list); }
   : op.type === 'habits' ? (t) => setFmList(t, 'habits_done', op.list) : null;
 
 function trainingNote(op, name) {
@@ -328,6 +352,8 @@ async function apply(op) {
     throw new Error('Не удалось создать заметку');
   } else if (INVOICE_OPS.includes(op.type)) {
     await dbx.modify(P.invoices, invoiceEdit(op), async () => invoiceTemplate());
+  } else if (op.type === 'plan') {
+    await dbx.modify(P.plan, planEdit(op), async () => planTemplate());
   } else if (op.type === 'set') {
     await dbx.modify(op.path, settingsEdit(op), async () => '');
   } else if (op.type === 'sourceSet') {
@@ -355,7 +381,7 @@ function setStatus(t) { $('#status').textContent = t==='✓'?'✓ Обновле
 function showQueue() { const n = queue.all().length; $('#queue-info').textContent = n ? `Ждут отправки: ${n}` : 'Всё отправлено в Obsidian.'; if (n) setStatus(`⏳ в очереди: ${n}`); }
 
 // ===== Данные из хранилища (с кэшем, чтобы работало и без интернета) =====
-const state = { habits: LS.get('c_habits', []), done: LS.get('c_done', {}), fin: LS.get('c_fin', null), dayText: LS.get('c_day', ''), sched: LS.get('c_sched', null), sport: LS.get('c_sport', null), lib: LS.get('c_lib', null) };
+const state = { habits: LS.get('c_habits', []), done: LS.get('c_done', {}), days: LS.get('c_days', {}), fin: LS.get('c_fin', null), dayText: LS.get('c_day', ''), sched: LS.get('c_sched', null), sport: LS.get('c_sport', null), goals: LS.get('c_goals', null) };
 const pendingFor = (date, text) => queue.all().filter((o) => o.date === date && dayEdit(o)).reduce((t, o) => dayEdit(o)(t), text);
 
 // ===== Помощники интерфейса =====
@@ -374,5 +400,15 @@ function inputRow(ph, onAdd) {
   i.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
   return el('div', { class: 'row', style: 'flex-wrap:nowrap;margin-top:8px' }, i, el('button', { type: 'button', on: { click: go } }, 'Добавить'));
 }
-function dayOp(op) { const today = iso(new Date()); op.date = today; state.dayText = dayEdit(op)(state.dayText || ''); LS.set('c_day', state.dayText); push(op); renderDay(); }
+// Задачи и настроение одного дня: то, что нужно спискам и статистике
+const dayInfo = (text) => ({ tasks: sectionItems(text, TASKS_RE, true), mood: fmVal(splitFM(text).fm, 'mood') });
+function saveDays() { LS.set('c_done', state.done); LS.set('c_days', state.days); }
+function dayOp(op, date = iso(new Date())) {
+  op.date = date; const day = state.days[date] ||= { tasks: [], mood: '' };
+  if (date === iso(new Date())) { state.dayText = dayEdit(op)(state.dayText || ''); LS.set('c_day', state.dayText); state.days[date] = dayInfo(state.dayText); }
+  else if (op.type === 'task') day.tasks.push({ text: op.text, done: false });
+  else if (op.type === 'taskToggle') { const t = day.tasks.find((x) => x.text === op.text); if (t) t.done = op.done; }
+  if (op.type === 'habit') { const s = new Set(state.done[date] || []); if (op.on) s.add(op.name); else s.delete(op.name); state.done[date] = [...s]; }
+  saveDays(); push(op); renderToday(); renderTracker(); renderStats();
+}
 const cols = (vals, labels, cls, fmt) => { const max = Math.max(1, ...vals); return el('div', { class: 'cols' }, ...vals.map((v, i) => el('div', { title: fmt ? fmt(v) : String(v) }, el('span', {}, v ? (fmt ? fmt(v) : String(v)) : ''), el('i', { class: cls || '', style: `height:${Math.round(v / max * 60)}px` }), labels[i]))); };

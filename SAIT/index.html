@@ -17,13 +17,16 @@
 <body>
 <div id="side">
   <div class="brand">Дневник</div>
-  <div class="record"><button id="rec-expense">Записать расход</button><button id="rec-more" class="soft">Другое</button></div>
+  <div class="record"><button id="rec-expense">+ Расход</button><button id="rec-task" class="soft">+ Задача</button><button id="rec-note" class="soft">+ Заметка</button></div>
   <nav aria-label="Разделы">
     <button data-v="today"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 6h14v14H5zM9 3v5M15 3v5M9 14l2 2 4-4"/></svg>Сегодня</button>
-    <button data-v="money"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 7l11-3v3M15 13h2"/></svg>Деньги</button>
+    <button data-v="money"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 7l11-3v3M15 13h2"/></svg>Финансы</button>
     <button data-v="goals"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 21V4M6 5h12l-3 4 3 4H6"/></svg>Цели</button>
-    <button data-v="notes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4h9l4 4v12H6zM9 12h7M9 16h5"/></svg>Записи</button>
-    <button data-v="more"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></svg>Настройки</button>
+    <button data-v="sport" class="rest"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg>Спорт</button>
+    <button data-v="tracker"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 17l2 2 4-4"/></svg>Трекер</button>
+    <button data-v="stats" class="rest"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20v-10M3 20h18"/></svg>Статистика</button>
+    <button data-v="more" class="rest"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></svg>Настройки</button>
+    <button id="nav-rest" data-sheet="dlg-rest"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="3"/></svg>Ещё</button>
   </nav>
 </div>
 
@@ -38,60 +41,61 @@
   </button>
 
   <section id="v-today" class="cols3">
+    <div class="card"><div class="head"><h2>Задачи</h2><span id="task-count" class="muted"></span></div>
+      <div id="tasks"></div><div id="task-new"></div>
+      <details id="tasks-late" hidden></details><details id="tasks-next" hidden></details></div>
     <div class="col">
-      <div class="card o2"><div class="head"><h2>Задачи</h2><span id="task-count" class="muted"></span></div><div id="tasks"></div></div>
-      <div class="card o3"><div class="head"><h2>Привычки</h2><span id="habit-count" class="muted"></span></div><div id="habits"></div></div>
-    </div>
-    <div class="col">
-      <div class="card o5"><div class="head"><h2>Расписание</h2><span id="day-kind" class="muted"></span></div><div id="schedule"></div></div>
-    </div>
-    <div class="col">
-      <div class="accent money-left wide"></div>
-      <div class="card o4"><div class="head"><h2>Итоги дня</h2></div>
-        <div id="mood"></div>
-        <div id="notes"></div>
-        <button id="open-day" class="ghost">Весь день подробно</button> <button id="fold-day" class="ghost" hidden>Свернуть</button>
+      <div class="card"><div class="head"><h2>Трекер</h2><button class="link" data-v="tracker">Отметить</button></div><div id="habit-line"></div><div class="bar"><i id="habit-bar"></i></div></div>
+      <div class="card"><h2>Заметка дня</h2><div id="notes"></div>
+        <div class="row"><button id="open-day" class="link">Открыть весь день</button><button id="fold-day" class="link" hidden>Свернуть</button><button id="past-days" class="link">Прошлые дни</button></div>
         <span class="muted" id="journal-msg" role="status"></span><fieldset id="journal"></fieldset></div>
     </div>
+    <div class="card"><div class="head"><h2>По расписанию</h2><span id="day-kind" class="muted"></span></div><div id="now-next"></div>
+      <details><summary>Весь день</summary><div id="schedule"></div></details></div>
   </section>
 
   <section id="v-money" class="hidden">
-    <div class="seg money-nav" aria-label="Разделы денег"><button>Обзор</button><button>История</button><button>Анализ</button></div>
+    <div class="seg money-nav" aria-label="Части раздела «Финансы»"><button>Обзор</button><button>План</button><button>Мне должны</button><button>История</button></div>
     <div class="cols3" data-money="0">
-      <div class="col"><div class="accent money-left"></div><div class="card"><h2>Бюджеты</h2><div id="budgets"></div></div></div>
+      <div class="col"><div class="accent money-left"></div><div class="card"><h2>Бюджет на месяц</h2><div id="budgets"></div></div></div>
       <div class="col"><div class="card"><div class="head"><h2>Последние записи</h2><button id="all-ops" class="link">Все</button></div><div id="recent"></div></div></div>
-      <div class="col"><div class="card"><h2>Мне должны</h2><div id="invoices"></div></div>
-        <div class="card"><h2>Счета</h2><div id="balances"></div></div>
+      <div class="col"><div class="card"><h2>Счета</h2><div id="balances"></div></div>
         <div class="card"><h2>Фонд</h2><div id="fund"></div></div></div>
     </div>
-    <div class="card" data-money="1"><div id="filters"><input type="search" id="find-op" placeholder="Категория, сумма или комментарий" aria-label="Поиск операций">
+    <div class="narrow" data-money="1"><div class="accent" id="plan-sum"></div>
+      <div class="card"><div class="head"><h2>План расходов</h2><button class="link" id="new-plan">Добавить</button></div><div id="plan"></div></div></div>
+    <div class="narrow" data-money="2"><div class="card"><h2>Мне должны</h2><div id="invoices"></div></div></div>
+    <div class="card" data-money="3"><div id="filters"><input type="search" id="find-op" placeholder="Категория, сумма или комментарий" aria-label="Поиск операций">
       <select id="filter-account" aria-label="Счёт"></select><select id="filter-month" aria-label="Месяц"></select>
       <select id="filter-kind" aria-label="Тип операции"><option value="">Расходы и доходы</option><option value="out">Расходы</option><option value="in">Доходы</option></select><button class="ghost" id="reset-op">Сбросить</button></div>
       <p class="muted" id="result-count" role="status"></p><div id="ledger-list"></div><button id="next-op" class="ghost" hidden>Показать ещё</button></div>
-    <div class="cols2" data-money="2">
-      <div class="card"><h2 id="month-title">Этот месяц</h2><div id="month"></div></div>
-      <div class="card"><h2>Последние 6 месяцев</h2><div id="analysis"></div></div>
-    </div>
   </section>
 
-  <section id="v-goals" class="cols2 hidden">
-    <div class="col"><div id="section-tabs" class="seg"></div><div id="section-body" aria-live="polite"></div><button class="ghost" id="reload-section">Обновить список</button></div>
-    <div class="col">
-      <div class="card"><h2>Спорт на этой неделе</h2><div id="sport-goals"></div><button class="link" data-sheet="dlg-sport">Записать тренировку</button>
-        <details><summary>Тренировки</summary><div id="sport-list"></div></details>
-        <details><summary>Рост за 8 недель</summary><div id="sport-growth"></div></details></div>
-      <div class="card"><h2>Привычки за 14 дней</h2><div id="habit-grid"></div></div>
-    </div>
+  <section id="v-goals" class="hidden">
+    <div id="section-tabs" class="seg"></div><div id="section-body" aria-live="polite"></div><button class="ghost" id="reload-section">Обновить список</button>
   </section>
 
-  <section id="v-notes" class="hidden">
-    <label class="find">Поиск по названиям и датам<input type="search" id="find-note" placeholder="Например: 21.12 или привычки"></label>
-    <div class="card hidden" id="found-card"><h2>Найдено</h2><div id="found"></div></div>
-    <div class="cols3">
-      <div class="col"><div class="card"><div class="head"><h2>Дни</h2><button class="link" id="back-days">Все</button></div><div id="last-days"></div></div></div>
-      <div class="col"><div class="card"><div class="head"><h2>Мысли</h2><button class="link" id="all-ideas">Все</button></div><div id="last-ideas"></div><button class="link" id="new-thought">Записать мысль</button></div></div>
-      <div class="col"><div class="card"><h2>Книги и фильмы</h2><div class="seg" id="lib-tabs"></div><div id="lib-list"></div><button class="link" data-sheet="dlg-lib">Добавить</button></div></div>
-    </div>
+  <section id="v-sport" class="cols3 hidden">
+    <div class="col"><button class="big" data-sheet="dlg-sport">Записать тренировку</button><div class="card"><h2>План недели</h2><div id="sport-week"></div></div></div>
+    <div class="card"><h2>Цели на неделю</h2><div id="sport-goals"></div></div>
+    <div class="card"><h2>Последние тренировки</h2><div id="sport-list"></div></div>
+  </section>
+
+  <section id="v-tracker" class="hidden">
+    <div class="card"><div class="head"><h2>Привычки</h2><span id="habit-count" class="muted"></span></div>
+      <div id="habit-grid"></div>
+      <div class="pager"><button class="ghost" id="grid-earlier">← Раньше</button><span id="grid-range" class="muted"></span><button class="ghost" id="grid-later">Позже →</button></div></div>
+    <div class="card"><h2>Настроение сегодня</h2><div id="mood"></div></div>
+  </section>
+
+  <section id="v-stats" class="cols3 hidden">
+    <div class="col"><div class="card"><h2>Привычки</h2><div id="stat-habits"></div></div>
+      <div class="card"><h2>Цели</h2><div id="stat-goals"></div></div></div>
+    <div class="col"><div class="card"><h2 id="month-title">Этот месяц</h2><div id="month"></div></div>
+      <div class="card"><h2>Деньги за 6 месяцев</h2><div id="analysis"></div></div></div>
+    <div class="col"><div class="card"><h2>Задачи за 30 дней</h2><div id="stat-tasks"></div></div>
+      <div class="card"><h2>Настроение за 30 дней</h2><div id="stat-mood"></div></div>
+      <div class="card"><h2>Спорт за 8 недель</h2><div id="sport-growth"></div></div></div>
   </section>
 
   <section id="v-more" class="hidden">
@@ -111,13 +115,14 @@
   </section>
 </main>
 
-<dialog id="entry" class="sheet" aria-labelledby="entry-title"><div class="head"><h2 id="entry-title">Расход</h2><button class="link" data-close>Закрыть</button></div><div id="money-form"></div></dialog>
-<dialog id="dlg-more" class="sheet" aria-labelledby="more-title"><div class="head"><h2 id="more-title">Что записать?</h2><button class="link" data-close>Закрыть</button></div>
-  <div class="menu"><button class="soft" id="rec-income">Доход</button><button class="soft" id="rec-task">Задачу</button><button class="soft" id="rec-note">Заметку дня</button><button class="soft" id="rec-thought">Мысль</button><button class="soft" data-sheet="dlg-sport">Тренировку</button><button class="soft" data-sheet="dlg-lib">Книгу или фильм</button></div></dialog>
-<dialog id="dlg-text" class="sheet" aria-labelledby="text-title"><div class="head"><h2 id="text-title"></h2><button class="link" data-close>Закрыть</button></div>
-  <form id="text-form"><input id="text-value" autocomplete="off" aria-labelledby="text-title"><button class="big">Записать</button></form></dialog>
+<dialog id="entry" class="sheet" aria-labelledby="entry-title"><div class="head"><h2 id="entry-title">Расход</h2><button class="link" data-close>Закрыть</button></div><div id="entry-kind" class="seg"></div><div id="money-form"></div></dialog>
+<dialog id="dlg-task" class="sheet" aria-labelledby="task-title"><div class="head"><h2 id="task-title">Новая задача</h2><button class="link" data-close>Закрыть</button></div><div id="task-dialog"></div></dialog>
+<dialog id="dlg-note" class="sheet" aria-labelledby="note-title"><div class="head"><h2 id="note-title">Заметка дня</h2><button class="link" data-close>Закрыть</button></div>
+  <form id="note-form"><textarea id="note-value" rows="4" placeholder="Что запомнилось сегодня" aria-labelledby="note-title"></textarea><button class="big">Записать</button></form></dialog>
+<dialog id="dlg-plan" class="sheet" aria-labelledby="plan-title"><div class="head"><h2 id="plan-title">Плановый расход</h2><button class="link" data-close>Закрыть</button></div><div id="plan-form"></div></dialog>
+<dialog id="dlg-rest" class="sheet" aria-labelledby="rest-title"><div class="head"><h2 id="rest-title">Ещё разделы</h2><button class="link" data-close>Закрыть</button></div>
+  <div class="menu"><button class="soft" data-v="sport"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg>Спорт</button><button class="soft" data-v="stats"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20v-10M3 20h18"/></svg>Статистика</button><button class="soft" data-v="more"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></svg>Настройки</button></div></dialog>
 <dialog id="dlg-sport" class="sheet" aria-labelledby="sport-title"><div class="head"><h2 id="sport-title">Тренировка</h2><button class="link" data-close>Закрыть</button></div><div id="sport-form"></div></dialog>
-<dialog id="dlg-lib" class="sheet" aria-labelledby="lib-title"><div class="head"><h2 id="lib-title">Книга или фильм</h2><button class="link" data-close>Закрыть</button></div><div id="lib-form"></div></dialog>
 <dialog id="dlg-clock" class="sheet" aria-labelledby="clock-title"><div class="head"><h2 id="clock-title">Часы</h2><button class="link" data-close>Закрыть</button></div><div id="clock-body"></div></dialog>
 <dialog id="reading" aria-labelledby="reading-title"><div class="head"><h2 id="reading-title"></h2><button class="link" id="close-reading">Закрыть</button></div><div id="read-page"></div></dialog>
 <div id="toast" role="status"></div>
@@ -126,7 +131,8 @@
 <script src="js/today.js" defer></script>
 <script src="js/money.js" defer></script>
 <script src="js/sport.js" defer></script>
-<script src="js/library.js" defer></script>
+<script src="js/tracker.js" defer></script>
+<script src="js/stats.js" defer></script>
 <script src="js/settings.js" defer></script>
 <script src="js/planner.js" defer></script>
 <script src="js/book.js" defer></script>

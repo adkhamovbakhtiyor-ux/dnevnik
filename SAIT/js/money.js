@@ -15,6 +15,8 @@ async function loadFinance() {
     incomeCats: fmList(fm, 'income_categories').length ? fmList(fm, 'income_categories') : ['Зарплата', 'Бизнес', 'Другое'], rows };
   const iv = await readNote(P.invoices); const it = iv ? tables(iv.text).find((t) => /^плательщик/i.test(t.header[0])) : null;
   state.fin.invoices = it ? it.rows.filter((r) => r[0]).map((r) => ({ payer: r[0], what: r[1] || '', dateStr: r[2] || '', total: num(r[3]), paid: num(r[4]), cur: curOf(r[5]), note: r[6] || '' })) : [];
+  const pl = await readNote(P.plan); const pt = pl ? tables(pl.text).find((t) => t.header[0] === PLAN_HEADER[0]) : null;
+  state.fin.plan = pt ? pt.rows.filter((r) => r[0] && !r[6]).map((r) => ({ name: r[0], amount: num(r[1]), cur: curOf(r[2]), dateStr: r[3] || '', cat: r[4] || '', repeat: !!r[5] })) : [];
   LS.set('c_fin', state.fin);
 }
 // Категории, которыми пользовались чаще за последние 90 дней, идут первыми
@@ -23,21 +25,22 @@ function catsByUse(f, income) {
   for (const r of f.rows || []) if (r.income === income && r.date >= since) n[r.cat] = (n[r.cat] || 0) + 1;
   return [...(income ? f.incomeCats : f.cats)].sort((a, b) => (n[b] || 0) - (n[a] || 0));
 }
-function renderMoneyForm(box, income) {
+// pre: заранее известные сумма, категория и комментарий (оплата из плана), pre.done вызывается после записи
+function renderMoneyForm(box, income, pre = {}) {
   const f = state.fin || { accounts: [{ name: 'Наличные', cur: 'сум' }], cats: ['Еда', 'Транспорт', 'Другое'], incomeCats: ['Зарплата', 'Другое'] };
-  const amount = el('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: '0' });
-  const cats = catsByUse(f, income); const cat = chips(cats, cats[0]);
+  const amount = el('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: '0', value: pre.amount ? pre.amount.toLocaleString('ru-RU') : '' });
+  const cats = catsByUse(f, income); if (pre.cat && !cats.includes(pre.cat)) cats.unshift(pre.cat); const cat = chips(cats, pre.cat || cats[0]);
   const names = f.accounts.map((a) => a.name); const lastAcc = LS.get('lastAcc', '');
   const curName = el('span'); const cur = el('select'); ['сум', 'USD'].forEach((c) => cur.append(el('option', { value: c }, c)));
   const showCur = () => { curName.textContent = cur.value === 'USD' ? 'доллары' : 'сум'; };
   const syncCur = () => { const a = f.accounts.find((x) => x.name === account.value); if (a) cur.value = a.cur; showCur(); };
-  const account = chips(names, names.includes(lastAcc) ? lastAcc : names[0], syncCur); syncCur(); cur.addEventListener('change', showCur);
-  const note = el('input'); const date = el('input', { type: 'date', value: iso(new Date()) });
+  const account = chips(names, (f.accounts.find((a) => a.cur === pre.cur) || {}).name || (names.includes(lastAcc) ? lastAcc : names[0]), syncCur); syncCur(); if (pre.cur) { cur.value = pre.cur; showCur(); } cur.addEventListener('change', showCur);
+  const note = el('input', { value: pre.note || '' }); const date = el('input', { type: 'date', value: iso(new Date()) });
   const save = el('button', { class: 'big' }, 'Записать');
   const form = el('form', { on: { submit: (e) => {
     e.preventDefault(); const a = num(amount.value); if (!(a > 0)) { toast('Впишите сумму'); amount.focus(); return; }
     const op = { type: 'money', date: date.value || iso(new Date()), account: account.value, income, amount: a, cur: cur.value, cat: cat.value, note: note.value.trim() };
-    LS.set('lastAcc', account.value); push(op); $('#entry').close();
+    LS.set('lastAcc', account.value); push(op); $('#entry').close(); if (pre.done) pre.done();
     if (state.fin) { state.fin.rows.unshift({ ...op }); LS.set('c_fin', state.fin); renderFinance(); }
     toast(`${income ? 'Доход' : 'Расход'} ${money(a, cur.value)} записан`);
   } } }, el('label', { class: 'amount' }, 'Сумма, ', curName, amount), el('div', { class: 'lbl' }, 'Категория'), cat, el('div', { class: 'lbl' }, 'Счёт'), account,
@@ -53,7 +56,7 @@ function moneyLeft(budgets, total, ms, now) {
   return [el('div', {}, 'Осталось по бюджету до конца месяца'), el('strong', {}, ms(left)), el('div', {}, `Можно тратить ${ms(left / days)} в день. Осталось дней: ${days}`)];
 }
 function renderFinance() {
-  renderInvoices();
+  renderInvoices(); renderPlan();
   const f = state.fin; if (!f) { for (const x of document.querySelectorAll('#balances,#budgets,#recent,#ledger-list,.money-left')) x.replaceChildren(noData());syncFilters([]); return; }
   const toSum = (a, c) => c === 'USD' ? a * f.rate : a; const ms = (v) => money(roundTo(v, f), 'сум'); const mr = (v, c) => money(roundTo(v, f, c), c);
   const bal = $('#balances'); bal.replaceChildren(); const t = el('table'); let total = 0;
@@ -94,6 +97,37 @@ function renderFinance() {
   syncFilters(ledgerRows);showHistory();
 }
 
+// ===== План расходов =====
+function nextMonth(s) { const d = parseDate(s); if (!d) return s; const end = new Date(d.getFullYear(), d.getMonth() + 2, 0).getDate(); return dmy(new Date(d.getFullYear(), d.getMonth() + 1, Math.min(d.getDate(), end))); }
+function renderPlan() {
+  const box = $('#plan'), f = state.fin; if (!f) { box.replaceChildren(noData()); return; }
+  const list = f.plan ||= []; const when = (p) => { const d = parseDate(p.dateStr); return d ? iso(d) : '9'; };
+  list.sort((a, b) => when(a).localeCompare(when(b)));
+  const now = new Date(), today = iso(now), end = iso(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+  const save = () => { LS.set('c_fin', f); renderFinance(); };
+  const change = (p, action, next) => { push({ type: 'plan', action, name: p.name, amount: p.amount, dateStr: p.dateStr, next }); if (next) p.dateStr = next; else list.splice(list.indexOf(p), 1); save(); };
+  const need = list.filter((p) => when(p) <= end).reduce((s, p) => s + (p.cur === 'USD' ? p.amount * f.rate : p.amount), 0);
+  $('#plan-sum').replaceChildren(el('div', {}, 'До конца месяца нужно оплатить'), el('strong', {}, money(roundTo(need, f), 'сум')));
+  box.replaceChildren(...list.map((p) => el('div', { class: 'item' },
+    el('div', { class: 'row', style: 'justify-content:space-between' }, el('b', {}, p.name), el('span', {}, money(p.amount, p.cur))),
+    el('small', { class: when(p) < today ? 'exp' : '' }, [parseDate(p.dateStr) && fmtDate(parseDate(p.dateStr), 'D MMMM'), when(p) < today && 'срок прошёл', p.repeat && 'каждый месяц', p.cat].filter(Boolean).join(' · ')),
+    el('div', { class: 'row' }, el('button', { class: 'soft', type: 'button', on: { click: () => openEntry(false, { amount: p.amount, cur: p.cur, cat: p.cat, note: p.name, done: () => change(p, 'done', p.repeat ? nextMonth(p.dateStr) : '') }) } }, 'Оплатить'),
+      el('button', { class: 'link', type: 'button', on: { click: () => { if (confirm(`Убрать «${p.name}» из плана?`)) change(p, 'remove'); } } }, 'Убрать')))));
+  if (!list.length) box.append(el('p', { class: 'muted' }, 'Впишите сюда аренду, связь, кредиты и крупные покупки, чтобы видеть, сколько денег понадобится.'));
+}
+function renderPlanForm() {
+  const f = state.fin || { cats: ['Другое'] };
+  const name = el('input', { placeholder: 'Например, аренда' }), amount = el('input', { type: 'text', inputmode: 'decimal', placeholder: '0' }), date = el('input', { type: 'date', value: iso(new Date()) });
+  const cur = el('select', {}, ...['сум', 'USD'].map((c) => el('option', { value: c }, c))), cat = el('select', {}, ...f.cats.map((c) => el('option', { value: c }, c))), repeat = el('input', { type: 'checkbox' });
+  $('#plan-form').replaceChildren(el('form', { on: { submit: (e) => {
+    e.preventDefault(); const p = { name: name.value.replace(/\|/g, '/').trim(), amount: num(amount.value), cur: cur.value, dateStr: date.value ? dmy(parseDate(date.value)) : '', cat: cat.value, repeat: repeat.checked };
+    if (!p.name) { toast('Впишите, что оплатить'); name.focus(); return; } if (!(p.amount > 0)) { toast('Впишите сумму'); amount.focus(); return; } if (!p.dateStr) { toast('Выберите дату'); return; }
+    push({ type: 'plan', action: 'add', ...p }); if (state.fin) { (state.fin.plan ||= []).push(p); LS.set('c_fin', state.fin); renderFinance(); }
+    $('#dlg-plan').close(); toast('Добавлено в план');
+  } } }, el('label', {}, 'Что оплатить', name), el('div', { class: 'grid2' }, el('label', {}, 'Сумма', amount), el('label', {}, 'Валюта', cur)), el('div', { class: 'grid2' }, el('label', {}, 'Когда', date), el('label', {}, 'Категория', cat)),
+    el('label', { class: 'row' }, repeat, 'Повторять каждый месяц'), el('button', { class: 'big' }, 'Добавить')));
+}
+$('#new-plan').onclick = () => { renderPlanForm(); openSheet('dlg-plan'); };
 
 // ===== Оплаты по счетам =====
 function renderInvoices() {

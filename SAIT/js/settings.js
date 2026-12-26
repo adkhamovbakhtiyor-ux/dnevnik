@@ -84,12 +84,15 @@ function renderSettings() {
   // Спорт → «Спорт», недельные цели
   const g = (state.sport && state.sport.goals) || {};
   const run = el('input', { type: 'number', step: 'any', value: String(g.run || '') }), swim = el('input', { type: 'number', value: String(g.swim || '') }), gym = el('input', { type: 'number', value: String(g.gym || '') });
-  box.append(settingCard('set-sport', 'Цели спорта на неделю', 'Заметка «Спорт», свойства goal_….',
+  const plan = (state.sport && state.sport.plan) || {}; const planInputs = WD.map((d) => el('input', { value: plan[d] || '', placeholder: 'отдых', 'aria-label': 'Тренировка: ' + d }));
+  box.append(settingCard('set-sport', 'Спорт: план и цели на неделю', 'Заметка «Спорт»: таблица «План недели» и свойства goal_….',
+    el('b', {}, 'План недели'), ...WD.map((d, i) => el('label', { class: 'plan-day' }, d, planInputs[i])), el('b', { style: 'display:block;margin-top:12px' }, 'Цели на неделю'),
     el('label', {}, 'Бег, км'), run, el('label', {}, 'Плавание, м'), swim, el('label', {}, 'Зал, раз'), gym,
     saveBtn(() => {
       const goals = { run: num(run.value), swim: num(swim.value), gym: num(gym.value) };
-      (state.sport ||= { goals: {}, list: [] }).goals = goals; LS.set('c_sport', state.sport);
-      saveSettings({ path: P.sportHub, fm: { goal_run_km_week: goals.run, goal_swim_m_week: goals.swim, goal_gym_week: goals.gym } }, 'Цели:');
+      const rows = WD.map((d, i) => [d, planInputs[i].value.trim()]);
+      Object.assign(state.sport ||= { list: [] }, { goals, plan: Object.fromEntries(rows) }); LS.set('c_sport', state.sport);
+      saveSettings({ path: P.sportHub, fm: { goal_run_km_week: goals.run, goal_swim_m_week: goals.swim, goal_gym_week: goals.gym }, tables: [{ section: 'План недели', header: PLAN_DAYS, rows }] }, 'Спорт:');
     })));
 
   for (const id of open) { const d = document.getElementById(id); if (d) d.open = true; }
